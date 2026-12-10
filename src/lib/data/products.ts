@@ -187,52 +187,143 @@ export const listVariantStock = async (
   return result
 }
 
+type ProductQueryParams = HttpTypes.FindParams &
+  HttpTypes.StoreProductParams & { tag_id?: string | string[] }
+
 /**
- * This will fetch 100 products to the Next.js cache and sort them based on the sortBy parameter.
- * It will then return the paginated products based on the page and limit parameters.
+ * 前端筛选传的是 tag 的 value（如 ?tags=second-hand），Store API 只认 tag_id。
+ * 这里把 value 翻译成 id，所有请求共用同一个缓存 tag，后台改完可统一清理。
+ */
+const resolveTagIds = async (values: string[]): Promise<string[]> => {
+  const headers = {
+    ...(await getAuthHeaders()),
+  }
+  const next = {
+    ...(await getCacheOptions("product-tags")),
+  }
+
+  const groups = await Promise.all(
+    values.map((value) =>
+      sdk.client
+        .fetch<{ product_tags: { id: string; value: string }[] }>(
+          `/store/product-tags`,
+          {
+            method: "GET",
+            query: { value, limit: 10 },
+            headers,
+            next: {
+              ...next,
+              revalidate: 300,
+              tags: [...(next.tags || []), "product-tags"],
+            },
+          }
+        )
+        .then(({ product_tags }) =>
+          (product_tags || [])
+            .filter((tag) => tag.value === value)
+            .map((tag) => tag.id)
+        )
+        .catch(() => [] as string[])
+    )
+  )
+
+  return groups.flat()
+}
+
+/**
+ * 排序 + 分页。
+ *
+ * - created_at / updated_at：Store API 支持 order，直接把排序和分页下推，
+ *   覆盖全部商品，页码也是真分页（不再固定 offset 0 再切片）。
+ * - price_asc / price_desc / sales_count：接口不支持这两种排序，只能取一个
+ *   「较新」的池子在内存里排，count 按池子大小返回，避免翻出空白页。
  */
 export const listProductsWithSort = async ({
-  page = 0,
+  page = 1,
   queryParams,
   sortBy = "created_at",
   countryCode,
+  tagValues,
+  sortPoolSize = 500,
 }: {
   page?: number
-  queryParams?: HttpTypes.FindParams & HttpTypes.StoreProductParams
+  queryParams?: ProductQueryParams
   sortBy?: SortOptions
   countryCode: string
+  /** tag 的 value 列表，如 ["second-hand"] */
+  tagValues?: string[]
+  /** 价格 / 销量排序时的内存排序池大小 */
+  sortPoolSize?: number
 }): Promise<{
   response: { products: HttpTypes.StoreProduct[]; count: number }
   nextPage: number | null
-  queryParams?: HttpTypes.FindParams & HttpTypes.StoreProductParams
+  queryParams?: ProductQueryParams
 }> => {
   const limit = queryParams?.limit || 12
+  const pageNumber = Math.max(page, 1)
+
+  const params: ProductQueryParams = { ...queryParams }
+
+  if (tagValues?.length) {
+    const tagIds = await resolveTagIds(tagValues)
+
+    // 标签不存在或没有商品，直接返回空，省一次列表请求
+    if (!tagIds.length) {
+      return {
+        response: { products: [], count: 0 },
+        nextPage: null,
+        queryParams,
+      }
+    }
+
+    params.tag_id = tagIds
+  }
+
+  if (sortBy === "created_at" || sortBy === "updated_at") {
+    const { response } = await listProducts({
+      pageParam: pageNumber,
+      queryParams: {
+        ...params,
+        order: params.order || `-${sortBy}`,
+        limit,
+      },
+      countryCode,
+    })
+
+    const nextPage =
+      response.count > pageNumber * limit ? pageNumber + 1 : null
+
+    return { response, nextPage, queryParams }
+  }
+
+  // 价格 / 销量：拉一个较新的池子，在内存里排序，再按页切片
+  const poolSize = Math.min(Math.max(sortPoolSize, limit), 1000)
 
   const {
     response: { products, count },
   } = await listProducts({
-    pageParam: 0,
+    pageParam: 1,
     queryParams: {
-      ...queryParams,
-      limit: 100,
+      ...params,
+      order: params.order || "-updated_at",
+      limit: poolSize,
     },
     countryCode,
   })
 
   const sortedProducts = sortProducts(products, sortBy)
+  const offset = (pageNumber - 1) * limit
+  const paginatedProducts = sortedProducts.slice(offset, offset + limit)
 
-  const pageParam = (page - 1) * limit
-
-  const nextPage = count > pageParam + limit ? pageParam + limit : null
-
-  const paginatedProducts = sortedProducts.slice(pageParam, pageParam + limit)
+  // 只有池子里的商品是可翻到的，count 要按池子算
+  const poolCount = Math.min(count, products.length)
 
   return {
     response: {
       products: paginatedProducts,
-      count,
+      count: poolCount,
     },
-    nextPage,
+    nextPage: poolCount > pageNumber * limit ? pageNumber + 1 : null,
     queryParams,
   }
 }
