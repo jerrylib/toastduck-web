@@ -35,7 +35,7 @@ export default async function PaginatedProducts({
   tags?: string
 }) {
   const queryParams: PaginatedProductsParams = {
-    limit: 12,
+    limit: PRODUCT_LIMIT,
   }
 
   if (collectionId) {
@@ -50,10 +50,6 @@ export default async function PaginatedProducts({
     queryParams["id"] = productsIds
   }
 
-  if (sortBy === "created_at") {
-    queryParams["order"] = "created_at"
-  }
-
   if (q) {
     queryParams["q"] = q
   }
@@ -64,22 +60,22 @@ export default async function PaginatedProducts({
     return null
   }
 
-  let {
+  const tagValues = tags
+    ? tags
+        .split(",")
+        .map((t) => t.trim())
+        .filter(Boolean)
+    : undefined
+
+  const {
     response: { products, count },
   } = await listProductsWithSort({
     page,
     queryParams,
     sortBy,
     countryCode,
+    tagValues,
   })
-
-  if (tags) {
-    const tagValues = tags.split(",").map((t) => t.trim())
-    products = products.filter((p) =>
-      p.tags?.some((tag) => tagValues.includes(tag.value))
-    )
-    count = products.length
-  }
 
   const totalPages = Math.ceil(count / PRODUCT_LIMIT)
 

@@ -21,11 +21,12 @@ export function sortProducts(
     // Precompute the minimum price for each product
     sortedProducts.forEach((product) => {
       if (product.variants && product.variants.length > 0) {
-        product._minPrice = Math.min(
-          ...product.variants.map(
-            (variant) => variant?.calculated_price?.calculated_amount || 0
-          )
-        )
+        const prices = product.variants
+          // 该区域没有价格的变体不参与比价，否则会被当成 0 元排到最前面
+          .map((variant) => variant?.calculated_price?.calculated_amount)
+          .filter((amount): amount is number => typeof amount === "number")
+
+        product._minPrice = prices.length ? Math.min(...prices) : Infinity
       } else {
         product._minPrice = Infinity
       }
@@ -33,8 +34,15 @@ export function sortProducts(
 
     // Sort products based on the precomputed minimum prices
     sortedProducts.sort((a, b) => {
-      const diff = a._minPrice! - b._minPrice!
-      return sortBy === "price_asc" ? diff : -diff
+      const aPrice = a._minPrice ?? Infinity
+      const bPrice = b._minPrice ?? Infinity
+
+      // 无价格的商品无论升降序都排最后，避免 Infinity - Infinity = NaN
+      if (aPrice === Infinity && bPrice === Infinity) return 0
+      if (aPrice === Infinity) return 1
+      if (bPrice === Infinity) return -1
+
+      return sortBy === "price_asc" ? aPrice - bPrice : bPrice - aPrice
     })
   }
 

@@ -31,6 +31,8 @@ const Hot = async ({ countryCode = "us" }: HotProps) => {
     },
     sortBy: "sales_count",
     countryCode,
+    // 首页只需要 8 条，销量排序只能内存排，池子取小一点，避免首页拉太多数据
+    sortPoolSize: 200,
   })
 
   // 辅助函数：格式化价格（PC端完整格式）
