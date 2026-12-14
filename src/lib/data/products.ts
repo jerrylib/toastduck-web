@@ -29,7 +29,7 @@ export const listProducts = async ({
     throw new Error("Country code or region ID is required")
   }
 
-  const limit = queryParams?.limit || 12
+  const limit = queryParams?.limit || 15
   const _pageParam = Math.max(pageParam, 1)
   const offset = (_pageParam === 1) ? 0 : (_pageParam - 1) * limit;
 
@@ -235,8 +235,8 @@ const resolveTagIds = async (values: string[]): Promise<string[]> => {
  *
  * - created_at / updated_at：Store API 支持 order，直接把排序和分页下推，
  *   覆盖全部商品，页码也是真分页（不再固定 offset 0 再切片）。
- * - price_asc / price_desc / sales_count：接口不支持这两种排序，只能取一个
- *   「较新」的池子在内存里排，count 按池子大小返回，避免翻出空白页。
+ * - price_asc / price_desc：接口不支持按计算价格排序，使用较新的商品池在内存排序。
+ * - sales_count：通过 Medusa Store API 获取订单销量，对筛选后的商品全量排序。
  */
 export const listProductsWithSort = async ({
   page = 1,
@@ -252,14 +252,14 @@ export const listProductsWithSort = async ({
   countryCode: string
   /** tag 的 value 列表，如 ["second-hand"] */
   tagValues?: string[]
-  /** 价格 / 销量排序时的内存排序池大小 */
+  /** 价格排序时的内存排序池大小 */
   sortPoolSize?: number
 }): Promise<{
   response: { products: HttpTypes.StoreProduct[]; count: number }
   nextPage: number | null
   queryParams?: ProductQueryParams
 }> => {
-  const limit = queryParams?.limit || 12
+  const limit = queryParams?.limit || 15
   const pageNumber = Math.max(page, 1)
 
   const params: ProductQueryParams = { ...queryParams }
@@ -296,7 +296,65 @@ export const listProductsWithSort = async ({
     return { response, nextPage, queryParams }
   }
 
-  // 价格 / 销量：拉一个较新的池子，在内存里排序，再按页切片
+  if (sortBy === "sales_count") {
+    const pageSize = 100
+    const productQuery = {
+      ...params,
+      order: params.order || "-updated_at",
+      limit: pageSize,
+    }
+
+    const [{ response: firstPage }, { sales }] = await Promise.all([
+      listProducts({ pageParam: 1, queryParams: productQuery, countryCode }),
+      sdk.client.fetch<{ sales: { product_id: string; sales_count: number }[] }>(
+        "/store/bestsellers",
+        {
+          method: "GET",
+          cache: "force-cache",
+          next: { revalidate: 300, tags: ["product-sales"] },
+        }
+      ).catch(() => ({ sales: [] })),
+    ])
+
+    const totalPages = Math.ceil(firstPage.count / pageSize)
+    const remainingPageNumbers = Array.from(
+      { length: Math.max(totalPages - 1, 0) },
+      (_, index) => index + 2
+    )
+    const remainingPages: Awaited<ReturnType<typeof listProducts>>[] = []
+
+    // Bound concurrent requests when the catalog spans many product pages.
+    for (let index = 0; index < remainingPageNumbers.length; index += 10) {
+      const pageBatch = remainingPageNumbers.slice(index, index + 10)
+      remainingPages.push(
+        ...(await Promise.all(
+          pageBatch.map((pageParam) =>
+            listProducts({ pageParam, queryParams: productQuery, countryCode })
+          )
+        ))
+      )
+    }
+    const products = [
+      ...firstPage.products,
+      ...remainingPages.flatMap(({ response }) => response.products),
+    ]
+    const salesCounts = new Map(
+      sales.map(({ product_id, sales_count }) => [product_id, sales_count])
+    )
+    const sortedProducts = sortProducts(products, sortBy, salesCounts)
+    const offset = (pageNumber - 1) * limit
+
+    return {
+      response: {
+        products: sortedProducts.slice(offset, offset + limit),
+        count: products.length,
+      },
+      nextPage: products.length > pageNumber * limit ? pageNumber + 1 : null,
+      queryParams,
+    }
+  }
+
+  // Price sorts use a recent product pool, then sort and paginate in memory.
   const poolSize = Math.min(Math.max(sortPoolSize, limit), 1000)
 
   const {

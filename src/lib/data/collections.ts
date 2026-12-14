@@ -58,7 +58,8 @@ export const getCollectionByHandle = async (
 
   return sdk.client
     .fetch<HttpTypes.StoreCollectionListResponse>(`/store/collections`, {
-      query: { handle, fields: "*products" },
+      // Collection pages fetch their products separately with pagination.
+      query: { handle, fields: "id,title,handle" },
       next,
       cache: "force-cache",
     })

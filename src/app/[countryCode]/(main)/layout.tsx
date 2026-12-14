@@ -30,16 +30,21 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     })
 
     for (const region of regions ?? []) {
-      const cc = region.countries?.[0]?.iso_2?.toLowerCase() ?? "us"
-      languages[cc] = `${baseUrl}/${cc}`
+      for (const country of region.countries ?? []) {
+        const cc = country.iso_2?.toLowerCase()
+        if (cc) {
+          languages[cc] = `${baseUrl}/${cc}`
+        }
+      }
     }
   } catch (error) {
     // Fallback to current region if regions fetch fails
-    languages[params.countryCode] = `${baseUrl}/${params.countryCode}`
+    const countryCode = params.countryCode.toLowerCase()
+    languages[countryCode] = `${baseUrl}/${countryCode}`
   }
 
-  // Add x-default for the default region
-  languages["x-default"] = `${baseUrl}/us`
+  // Add x-default for the default country (China).
+  languages["x-default"] = `${baseUrl}/cn`
 
   return {
     metadataBase: new URL(baseUrl),

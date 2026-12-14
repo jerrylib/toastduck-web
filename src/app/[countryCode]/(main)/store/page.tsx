@@ -2,6 +2,8 @@ import { Metadata } from "next"
 
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
 import StoreTemplate from "@modules/store/templates"
+import { listCategories } from "@lib/data/categories"
+import { listCollections } from "@lib/data/collections"
 import { getCanonicalUrl, getHreflangAlternates } from "@lib/util/seo"
 
 type Props = {
@@ -10,6 +12,8 @@ type Props = {
     page?: string
     q?: string
     tags?: string
+    category_id?: string
+    collection_id?: string
   }>
   params: Promise<{
     countryCode: string
@@ -18,16 +22,16 @@ type Props = {
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const params = await props.params
-  const canonicalUrl = getCanonicalUrl("/store")
+  const canonicalUrl = getCanonicalUrl("/store", params.countryCode)
   const alternates = await getHreflangAlternates("/store")
 
   return {
     title: "All Products | Power Distribution Components | Toast Duck Store",
-    description: "Professional supplier of Schneider, ABB circuit breakers and power distribution components. CE/UL certified, EU shipping, bulk pricing. Browse our full range of miniature circuit breakers MCB, RCCB, distribution boxes and more.",
-    keywords: ["circuit breaker", "MCB", "power distribution", "Schneider", "ABB", "electrical components", "CE certified", "wholesale", "electrical equipment"],
+    description: "Browse circuit breakers, automation equipment and power distribution products from ABB, Schneider Electric, Siemens and other brands.",
+    keywords: ["circuit breaker", "MCB", "power distribution", "Schneider Electric", "ABB", "Siemens", "electrical components", "industrial automation"],
     openGraph: {
       title: "All Products | Power Distribution Components | Toast Duck Store",
-      description: "Professional supplier of Schneider, ABB circuit breakers and power distribution components. CE/UL certified, EU shipping, bulk pricing.",
+      description: "Browse circuit breakers, automation equipment and power distribution products from ABB, Schneider Electric, Siemens and other brands.",
       type: "website",
       url: canonicalUrl,
       images: [
@@ -52,6 +56,8 @@ type Params = {
     page?: string
     q?: string
     tags?: string
+    category_id?: string
+    collection_id?: string
   }>
   params: Promise<{
     countryCode: string
@@ -61,7 +67,11 @@ type Params = {
 export default async function StorePage(props: Params) {
   const params = await props.params;
   const searchParams = await props.searchParams;
-  const { sortBy, page, q, tags } = searchParams
+  const { sortBy, page, q, tags, category_id, collection_id } = searchParams
+  const [categories, { collections }] = await Promise.all([
+    listCategories({ limit: 100 }),
+    listCollections({ limit: "100" }),
+  ])
 
   return (
     <StoreTemplate
@@ -70,6 +80,10 @@ export default async function StorePage(props: Params) {
       countryCode={params.countryCode}
       q={q}
       tags={tags}
+      categoryId={category_id}
+      collectionId={collection_id}
+      categories={categories}
+      collections={collections}
     />
   )
 }

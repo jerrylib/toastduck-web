@@ -27,10 +27,15 @@ export default async function ProductPreview({
   const { cheapestPrice } = getProductPrice({
     product,
   })
+  const conditionLabels = [
+    ...(product.tags?.some((tag) => tag.value === "second-hand") ? ["USED"] : []),
+    ...(product.tags?.some((tag) => tag.value === "refurbished") ? ["REFURBISHED"] : []),
+  ]
 
   return (
     <LocalizedClientLink href={`/products/${product.handle}`} className="group">
-      <div data-testid="product-wrapper" className="relative">
+      <div data-testid="product-wrapper" className="group relative h-full rounded-lg border border-[#e7eaeb] p-2.5 transition hover:border-[#d9a09c] hover:shadow-md sm:p-3">
+        <div className="aspect-square overflow-hidden rounded-md bg-[#f6f7f6] [&_img]:!h-full [&_img]:!w-full [&_img]:!object-contain">
         <Thumbnail
           thumbnail={product.thumbnail}
           images={product.images}
@@ -38,18 +43,27 @@ export default async function ProductPreview({
           isFeatured={isFeatured}
           alt={product.title}
         />
-        {product.tags?.some((tag) => tag.value === "second-hand") && (
-          <div className="absolute top-0 right-0 w-0 h-0 border-t-[60px] border-t-orange-500 border-l-[60px] border-l-transparent">
-            <span className="absolute top-[-46px] right-[5px] text-white text-[10px] font-bold rotate-45">
-              USED
-            </span>
+        </div>
+        {conditionLabels.length > 0 && (
+          <div className="absolute left-4 top-4 flex flex-wrap gap-1.5">
+            {conditionLabels.map((label) => (
+              <span key={label} className="inline-flex items-center gap-1.5 rounded-full border border-white/70 bg-[#26363f]/95 px-2.5 py-1 text-[9px] font-bold tracking-[0.12em] text-white shadow-sm">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#f0b35b]" aria-hidden="true" />
+                {label}
+              </span>
+            ))}
           </div>
         )}
-        <div className="flex txt-compact-medium mt-4 justify-between">
-          <Text className="text-ui-fg-subtle" data-testid="product-title">
+        <div className="mt-2.5 flex min-h-[98px] flex-col gap-1">
+          <Text className="line-clamp-2 min-h-9 text-[13px] font-medium leading-[18px] text-[#26363f]" data-testid="product-title">
             {product.title}
           </Text>
-          <div className="flex items-center gap-x-2">
+          {product.description && (
+            <p className="line-clamp-2 text-[11px] leading-4 text-[#77838a]">
+              {product.description}
+            </p>
+          )}
+          <div className="mt-auto flex items-center gap-x-2 pt-1 text-[13px] font-semibold text-[#df493e]">
             {cheapestPrice && <PreviewPrice price={cheapestPrice} />}
           </div>
         </div>

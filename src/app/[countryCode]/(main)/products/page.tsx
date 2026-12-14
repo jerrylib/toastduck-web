@@ -21,7 +21,8 @@ type Props = {
 export const revalidate = 86400
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
-  const canonicalUrl = getCanonicalUrl("/products")
+  const { countryCode } = await props.params
+  const canonicalUrl = getCanonicalUrl("/products", countryCode)
   const alternates = await getHreflangAlternates("/products")
 
   return {

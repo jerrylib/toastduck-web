@@ -2,6 +2,7 @@ import { Metadata } from "next"
 import { notFound } from "next/navigation"
 
 import { getCollectionByHandle, listCollections } from "@lib/data/collections"
+import { listCategories } from "@lib/data/categories"
 import { listProducts } from "@lib/data/products"
 import { listRegions } from "@lib/data/regions"
 import { StoreCollection, StoreRegion } from "@medusajs/types"
@@ -17,14 +18,18 @@ type Props = {
   searchParams: Promise<{
     page?: string
     sortBy?: SortOptions
+    q?: string
+    tags?: string
+    category_id?: string
+    collection_id?: string
   }>
 }
 
-export const PRODUCT_LIMIT = 12
+export const PRODUCT_LIMIT = 15
 
 export async function generateStaticParams() {
   const { collections } = await listCollections({
-    fields: "*products",
+    fields: "id,handle",
   })
 
   if (!collections) {
@@ -65,13 +70,14 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
   const collectionTitle = collection.title || ""
   const brandDescriptions: Record<string, string> = {
-    schneider: "Schneider Electric authorized distributor: iCNV, iDPNa series miniature circuit breakers, ABB SH200 series, DZ47 series. CE/UL certified, fast EU shipping.",
-    abb: "ABB authentic power distribution components: SH200 series miniature circuit breakers, electrical protection equipment. CE/UL certified, EU warehouse shipping.",
-    chsrme: "Chsrme brand power distribution components, professional electrical protection equipment. CE/UL certified, EU shipping.",
+    schneider: "Browse Schneider Electric products, including electrical protection and power distribution components.",
+    abb: "Browse ABB products, including electrical protection and power distribution components.",
+    siemens: "Browse Siemens products, including industrial electrical and automation components.",
+    chsrme: "Browse Chsrme electrical protection and power distribution products.",
   }
 
   const handleLower = collectionTitle.toLowerCase()
-  let description = `${collectionTitle} series products. CE/UL certified, EU shipping, bulk pricing available.`
+  let description = `Browse ${collectionTitle} products from Toast Duck Store.`
 
   for (const [brand, desc] of Object.entries(brandDescriptions)) {
     if (handleLower.includes(brand)) {
@@ -81,13 +87,13 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   }
 
   const collectionPath = `/collections/${params.handle}`
-  const collectionUrl = getCanonicalUrl(collectionPath)
+  const collectionUrl = getCanonicalUrl(collectionPath, params.countryCode)
   const alternates = await getHreflangAlternates(collectionPath)
 
   const metadata = {
     title: `${collectionTitle} - Circuit Breakers & Power Distribution | Toast Duck Store`,
     description: description,
-    keywords: [collectionTitle, "circuit breaker", "MCB", "miniature circuit breaker", "power distribution", "CE certified", "EU shipping"],
+    keywords: [collectionTitle, "circuit breaker", "MCB", "miniature circuit breaker", "power distribution"],
     openGraph: {
       title: `${collectionTitle} - Circuit Breakers & Power Distribution | Toast Duck Store`,
       description: description,
@@ -106,7 +112,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 export default async function CollectionPage(props: Props) {
   const searchParams = await props.searchParams
   const params = await props.params
-  const { sortBy, page } = searchParams
+  const { sortBy, page, q, tags, category_id, collection_id } = searchParams
 
   const collection = await getCollectionByHandle(params.handle).then(
     (collection: StoreCollection) => collection
@@ -116,10 +122,10 @@ export default async function CollectionPage(props: Props) {
     notFound()
   }
 
-  const { response } = await listProducts({
+  const [{ response }, categories, { collections }] = await Promise.all([listProducts({
     countryCode: params.countryCode,
     queryParams: { collection_id: [collection.id], limit: 30, fields: "handle,title,thumbnail" } as any,
-  })
+  }), listCategories({ limit: 100 }), listCollections({ limit: "100" })])
 
   return (
     <>
@@ -140,6 +146,12 @@ export default async function CollectionPage(props: Props) {
         page={page}
         sortBy={sortBy}
         countryCode={params.countryCode}
+        q={q}
+        tags={tags}
+        selectedCategoryId={category_id}
+        selectedCollectionId={collection_id}
+        categories={categories}
+        collections={collections}
       />
     </>
   )
