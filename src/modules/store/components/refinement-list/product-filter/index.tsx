@@ -49,14 +49,24 @@ const ProductFilter = ({ q, tags, setQueryParams }: ProductFilterProps) => {
       />
       <div className="flex flex-col gap-2">
         {AVAILABLE_TAGS.map((tag) => (
-          <label key={tag.value} className="flex items-center gap-2 cursor-pointer text-sm">
+          <label
+            key={tag.value}
+            className={`flex w-full items-center gap-3 rounded-md border px-3 py-2.5 text-sm transition-colors cursor-pointer ${
+              selectedTags.includes(tag.value)
+                ? "border-[#df493e] bg-[#fff3f1] font-medium text-[#a9322b]"
+                : "border-gray-200 bg-white text-gray-700 hover:border-gray-300 hover:bg-gray-50"
+            }`}
+          >
             <input
               type="checkbox"
               checked={selectedTags.includes(tag.value)}
               onChange={(e) => handleTagChange(tag.value, e.target.checked)}
-              className="rounded border-gray-300"
+              className="h-4 w-4 cursor-pointer rounded border-gray-300 accent-[#df493e] focus:ring-[#df493e]"
             />
-            {tag.label}
+            <span className="flex-1">{tag.label}</span>
+            {selectedTags.includes(tag.value) && (
+              <span className="text-[10px] font-semibold uppercase tracking-wide text-[#df493e]">Active</span>
+            )}
           </label>
         ))}
       </div>

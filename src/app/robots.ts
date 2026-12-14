@@ -5,7 +5,19 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/admin/", "/api/", "/_next/", "/account/", "/cart", "/checkout", "/order/"],
+      disallow: [
+        "/admin/",
+        "/api/",
+        "/_next/",
+        "/account/",
+        "/cart",
+        "/checkout",
+        "/order/",
+        "/*/account",
+        "/*/cart",
+        "/*/checkout",
+        "/*/order",
+      ],
     },
     sitemap: "https://www.toastduck.com/sitemap.xml",
   }

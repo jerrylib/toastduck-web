@@ -31,8 +31,6 @@ const Hot = async ({ countryCode = "us" }: HotProps) => {
     },
     sortBy: "sales_count",
     countryCode,
-    // 首页只需要 8 条，销量排序只能内存排，池子取小一点，避免首页拉太多数据
-    sortPoolSize: 200,
   })
 
   // 辅助函数：格式化价格（PC端完整格式）
@@ -41,12 +39,12 @@ const Hot = async ({ countryCode = "us" }: HotProps) => {
       const { cheapestPrice } = getProductPrice({ product })
 
       if (!cheapestPrice) {
-        return "No price available for now"
+        return "Price unavailable"
       }
 
-      return `Price from ${cheapestPrice.calculated_price}`
+      return `${cheapestPrice.calculated_price}`
     } catch (error) {
-      return "No price available for now"
+      return "Price unavailable"
     }
   }
 
@@ -132,8 +130,8 @@ const Hot = async ({ countryCode = "us" }: HotProps) => {
                 />
               </div>
               <div className="mt-10">
-                <h2 className="text-xl font-bold text-gray-900 mb-2">Good quality and reasonable price</h2>
-                {/* <p className="text-sm text-gray-600">Good quality and reasonable price</p> */}
+                <h2 className="text-xl font-bold text-gray-900 mb-2">Best sellers from trusted brands</h2>
+                {/* <p className="text-sm text-gray-600">Best sellers from trusted brands</p> */}
                 <div className="w-8 h-1 bg-orange-500 mx-auto mb-4"></div>
               </div>
             </div>
@@ -148,6 +146,10 @@ const Hot = async ({ countryCode = "us" }: HotProps) => {
                 const subtitle = getProductSubtitle(product)
                 const price = formatPrice(product)
                 const priceShort = formatPriceShort(product)
+                const conditionLabels = [
+                  ...(product.tags?.some((tag) => tag.value === "second-hand") ? ["USED"] : []),
+                  ...(product.tags?.some((tag) => tag.value === "refurbished") ? ["REFURBISHED"] : []),
+                ]
 
                 return (
                   <Link
@@ -155,20 +157,23 @@ const Hot = async ({ countryCode = "us" }: HotProps) => {
                     href={`/${countryCode}/products/${product.handle}`}
                     className="block"
                   >
-                    <div className="bg-white rounded-lg p-6 hover:shadow-lg transition-shadow duration-300 cursor-pointer h-96 flex flex-col relative">
+                    <div className="bg-white rounded-lg border border-[#e7eaeb] p-4 hover:shadow-md transition-shadow duration-200 cursor-pointer h-full min-h-[360px] flex flex-col relative">
                       {/* Product image */}
-                      {product.tags?.some((tag) => tag.value === "second-hand") && (
-                        <div className="absolute top-0 right-0 w-0 h-0 border-t-[60px] border-t-orange-500 border-l-[60px] border-l-transparent">
-                          <span className="absolute top-[-46px] right-[5px] text-white text-[10px] font-bold rotate-45">
-                            USED
-                          </span>
+                      {conditionLabels.length > 0 && (
+                        <div className="absolute left-6 top-6 z-10 flex flex-wrap gap-1.5">
+                          {conditionLabels.map((label) => (
+                            <span key={label} className="inline-flex items-center gap-1.5 rounded-full border border-white/70 bg-[#26363f]/95 px-2.5 py-1 text-[9px] font-bold tracking-[0.12em] text-white shadow-sm">
+                              <span className="h-1.5 w-1.5 rounded-full bg-[#f0b35b]" aria-hidden="true" />
+                              {label}
+                            </span>
+                          ))}
                         </div>
                       )}
                       <div className="mb-4 flex justify-center flex-shrink-0">
                         <ProductImage
                           src={productImage}
                           alt={product.title}
-                          className="w-40 h-48 object-cover rounded-lg"
+                          className="w-full aspect-square object-contain rounded-md bg-[#f6f7f6]"
                         />
                       </div>
 
@@ -213,3 +218,4 @@ const Hot = async ({ countryCode = "us" }: HotProps) => {
 }
 
 export default Hot
+

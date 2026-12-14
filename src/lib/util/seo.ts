@@ -23,7 +23,7 @@ export async function getHreflangAlternates(path: string) {
     })
   })
 
-  // Add x-default (usually CN or the most common region)
+  // The Chinese market is the store's default country.
   languages["x-default"] = `${baseUrl}/cn${path}`
 
   return {
@@ -32,11 +32,10 @@ export async function getHreflangAlternates(path: string) {
 }
 
 /**
- * 生成 canonical URL：所有国家版本统一指向默认国家 cn 的主版本，
- * 避免 Google Search Console 报"重复的网址"。
+ * Generate a canonical URL for the requested country version.
  * @param path 不含国家前缀的路径，如 ""、"/store"、"/products/my-product"
  * @returns canonical URL
  */
-export const getCanonicalUrl = (path: string) => {
-  return `${getBaseURL()}/cn${path}`
+export const getCanonicalUrl = (path: string, countryCode = "cn") => {
+  return `${getBaseURL()}/${countryCode.toLowerCase()}${path}`
 }

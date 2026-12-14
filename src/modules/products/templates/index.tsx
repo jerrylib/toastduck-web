@@ -11,6 +11,7 @@ import SkeletonRelatedProducts from "@modules/skeletons/templates/skeleton-relat
 import { notFound } from "next/navigation"
 import ProductActionsWrapper from "./product-actions-wrapper"
 import { HttpTypes } from "@medusajs/types"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
 type ProductTemplateProps = {
   product: HttpTypes.StoreProduct
@@ -30,31 +31,28 @@ const ProductTemplate: React.FC<ProductTemplateProps> = ({
   return (
     <>
       <ProductAnalytics product={product} region={region} />
-      <div
-        className="content-container flex flex-col small:flex-row small:items-start py-6 relative"
-        data-testid="product-container"
-      >
-        <div className="flex flex-col small:sticky small:top-48 small:py-0 small:max-w-[300px] w-full py-8 gap-y-6">
-          <ProductInfo product={product} />
-          <ProductTabs product={product} />
-        </div>
-        <div className="block w-full relative">
+      <div className="content-container py-6" data-testid="product-container">
+        <nav aria-label="Breadcrumb" className="mb-5 flex flex-wrap items-center gap-2 text-xs text-[#87939b]">
+          <LocalizedClientLink href="/" className="hover:text-[#26363f]">Home</LocalizedClientLink>
+          <span>/</span>
+          <LocalizedClientLink href="/store" className="hover:text-[#26363f]">Products</LocalizedClientLink>
+          {product.collection && <><span>/</span><LocalizedClientLink href={`/collections/${product.collection.handle}`} className="hover:text-[#26363f]">{product.collection.title}</LocalizedClientLink></>}
+          <span>/</span><span className="max-w-[260px] truncate text-[#526168]">{product.title}</span>
+        </nav>
+        <section className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.9fr)_280px] lg:gap-8">
           <ImageGallery images={product?.images || []} productTitle={product?.title} tags={product.tags} />
-        </div>
-        <div className="flex flex-col small:sticky small:top-48 small:py-0 small:max-w-[300px] w-full py-8 gap-y-12">
-          <ProductOnboardingCta />
-          <Suspense
-            fallback={
-              <ProductActions
-                disabled={true}
-                product={product}
-                region={region}
-              />
-            }
-          >
-            <ProductActionsWrapper id={product.id} region={region} />
-          </Suspense>
-        </div>
+          <ProductInfo product={product} />
+          <aside className="flex flex-col gap-4 lg:sticky lg:top-28">
+            <ProductOnboardingCta />
+            <Suspense fallback={<ProductActions disabled product={product} region={region} />}>
+              <ProductActionsWrapper id={product.id} region={region} />
+            </Suspense>
+          </aside>
+        </section>
+        <section className="mt-10 border-t border-[#e6eaec] pt-6">
+          <h2 className="mb-4 text-lg font-semibold text-[#172832]">Specifications &amp; shipping</h2>
+          <ProductTabs product={product} />
+        </section>
       </div>
       <div
         className="content-container my-16 small:my-32"

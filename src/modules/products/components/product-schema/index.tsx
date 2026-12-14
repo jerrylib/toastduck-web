@@ -11,77 +11,59 @@ export default function ProductSchema({
   countryCode: string
 }) {
   const baseUrl = getBaseURL()
-  const price = product.variants?.[0]?.prices?.[0]
-  const currencyCode = price?.currency_code?.toUpperCase() || region.currency_code?.toUpperCase() || "USD"
+  const variants = product.variants ?? []
+  const pricedVariants = variants
+    .filter((variant) => typeof variant.calculated_price?.calculated_amount === "number")
+    .sort((a, b) =>
+      (a.calculated_price?.calculated_amount ?? Infinity) -
+      (b.calculated_price?.calculated_amount ?? Infinity)
+    )
+  const pricedVariant = pricedVariants[0]
+  const calculatedPrice = pricedVariant?.calculated_price
+  const currencyCode = calculatedPrice?.currency_code?.toUpperCase() || region.currency_code?.toUpperCase()
+  const images = product.images?.map((image) => image.url).filter(Boolean) ?? []
+  if (!images.length && product.thumbnail) {
+    images.push(product.thumbnail)
+  }
 
   const isSecondHand = product.tags?.some((tag) => tag.value === "second-hand")
+  const inventoryKnownVariants = variants.filter(
+    (variant) => typeof variant.inventory_quantity === "number"
+  )
+  const availability = inventoryKnownVariants.some(
+    (variant) => (variant.inventory_quantity ?? 0) > 0
+  )
+    ? "https://schema.org/InStock"
+    : inventoryKnownVariants.length === variants.length && variants.length > 0
+      ? "https://schema.org/OutOfStock"
+      : undefined
 
   const schema: Record<string, any> = {
     "@context": "https://schema.org/",
     "@type": "Product",
     "name": product.title,
-    "image": product.images?.map(img => img.url) || [product.thumbnail],
+    ...(images.length ? { "image": images } : {}),
     "description": product.description || product.subtitle,
-    "sku": product.variants?.[0]?.sku,
-    "mpn": product.variants?.[0]?.sku || product.metadata?.mpn,
-    "brand": {
+    "sku": pricedVariant?.sku,
+    ...(product.metadata?.mpn ? { "mpn": product.metadata.mpn } : {}),
+    ...(product.metadata?.brand ? { "brand": {
       "@type": "Brand",
-      "name": product.metadata?.brand || "Toast Duck"
-    },
-    "itemCondition": isSecondHand
-      ? "https://schema.org/UsedCondition"
-      : "https://schema.org/NewCondition",
-    "offers": {
+      "name": product.metadata.brand
+    } } : {}),
+    ...(calculatedPrice && currencyCode ? { "offers": {
       "@type": "Offer",
       "url": `${baseUrl}/${countryCode}/products/${product.handle}`,
       "priceCurrency": currencyCode,
-      "price": price?.amount ? price.amount / 100 : 0,
-      "availability": product.variants?.some(v => v.inventory_quantity && v.inventory_quantity > 0)
-        ? "https://schema.org/InStock"
-        : "https://schema.org/OutOfStock",
+      "price": calculatedPrice.calculated_amount,
+      ...(availability ? { "availability": availability } : {}),
       "itemCondition": isSecondHand
         ? "https://schema.org/UsedCondition"
         : "https://schema.org/NewCondition",
-      "shippingDetails": {
-        "@type": "OfferShippingDetails",
-        "shippingRate": {
-          "@type": "MonetaryAmount",
-          "value": 0,
-          "currency": currencyCode
-        },
-        "shippingDestination": {
-          "@type": "DefinedRegion",
-          "addressCountry": countryCode.toUpperCase()
-        },
-        "deliveryTime": {
-          "@type": "ShippingDeliveryTime",
-          "handlingTime": {
-            "@type": "QuantitativeValue",
-            "minValue": 1,
-            "maxValue": 3,
-            "unitCode": "DAY"
-          },
-          "transitTime": {
-            "@type": "QuantitativeValue",
-            "minValue": 5,
-            "maxValue": 15,
-            "unitCode": "DAY"
-          }
-        }
-      },
-      "hasMerchantReturnPolicy": {
-        "@type": "MerchantReturnPolicy",
-        "applicableCountry": countryCode.toUpperCase(),
-        "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow",
-        "merchantReturnDays": 30,
-        "returnMethod": "https://schema.org/ReturnByMail",
-        "returnFees": "https://schema.org/ReturnShippingFees"
-      },
       "seller": {
         "@type": "Organization",
         "name": "Toast Duck Store"
       }
-    }
+    } } : {})
   }
 
   if (product.metadata?.gtin) {

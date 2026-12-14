@@ -13,7 +13,8 @@ interface MinPricedProduct extends HttpTypes.StoreProduct {
  */
 export function sortProducts(
   products: HttpTypes.StoreProduct[],
-  sortBy: SortOptions
+  sortBy: SortOptions,
+  salesCounts?: Map<string, number>
 ): HttpTypes.StoreProduct[] {
   let sortedProducts = products as MinPricedProduct[]
 
@@ -64,10 +65,8 @@ export function sortProducts(
 
   if (sortBy === "sales_count") {
     sortedProducts.sort((a, b) => {
-      const aSales = (a.metadata as Record<string, unknown>)?.sales_count as number | undefined
-      const bSales = (b.metadata as Record<string, unknown>)?.sales_count as number | undefined
-      const aCount = typeof aSales === "number" ? aSales : 0
-      const bCount = typeof bSales === "number" ? bSales : 0
+      const aCount = salesCounts?.get(a.id) ?? 0
+      const bCount = salesCounts?.get(b.id) ?? 0
       return bCount - aCount // descending order (best sellers first)
     })
   }

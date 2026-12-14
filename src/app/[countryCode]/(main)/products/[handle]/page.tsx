@@ -71,16 +71,11 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     notFound()
   }
 
-  const productUrl = getCanonicalUrl(`/products/${handle}`)
+  const productUrl = getCanonicalUrl(`/products/${handle}`, params.countryCode)
   const alternates = await getHreflangAlternates(`/products/${handle}`)
-  const firstPrice = product.variants?.[0]?.prices?.[0]
-  const priceInfo = firstPrice
-    ? `Starting from ${firstPrice.currency === "EUR" ? "€" : "$"}${(firstPrice.amount / 100).toFixed(2)}`
-    : ""
-
-  const fallbackDescription = `${product.title}. CE certified, suitable for industrial power distribution and building electrical. EU warehouse shipping, bulk pricing available. ${priceInfo} Contact us today.`
+  const fallbackDescription = `${product.title}. View product specifications, availability, and purchasing details from Toast Duck Store.`
   const description = product.description
-    ? `${product.description.slice(0, 150).trim()}. ${priceInfo}`
+    ? product.description.slice(0, 160).trim()
     : fallbackDescription
 
   return {
@@ -89,7 +84,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     keywords: [product.title, "circuit breaker", "MCB", "miniature circuit breaker", "Schneider", "ABB", "power distribution", "CE certified", "electrical components"],
     openGraph: {
       title: `${product.title} | Toast Duck Store`,
-      description: product.description?.slice(0, 150) || `${product.title}. CE certified, suitable for industrial power distribution and building electrical. EU warehouse shipping, bulk pricing.`,
+      description,
       url: productUrl,
       images: product.thumbnail ? [{ url: product.thumbnail }] : [],
       type: "website",
