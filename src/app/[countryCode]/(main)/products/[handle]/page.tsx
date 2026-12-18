@@ -79,9 +79,9 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     : fallbackDescription
 
   return {
-    title: `${product.title} - ${product.title.toLowerCase().includes("dz47") ? "Miniature Circuit Breaker MCB" : "Power Distribution Component"} | Toast Duck`,
+    title: `${product.title} | Toast Duck Store`,
     description,
-    keywords: [product.title, "circuit breaker", "MCB", "miniature circuit breaker", "Schneider", "ABB", "power distribution", "CE certified", "electrical components"],
+    keywords: [product.title],
     openGraph: {
       title: `${product.title} | Toast Duck Store`,
       description,

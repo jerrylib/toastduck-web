@@ -57,6 +57,16 @@ export default function CategoryTemplate({
       </nav>
       <h1 className="mb-2 text-2xl-semi" data-testid="category-page-title">{category.name}</h1>
       {category.description && <p className="mb-5 max-w-3xl text-sm leading-6 text-[#69777e]">{category.description}</p>}
+      <section className="mb-5 max-w-3xl text-sm leading-6 text-[#69777e]">
+        {!category.description && (
+          <p>Browse {category.name} models and compare product specifications before selecting a component for your application.</p>
+        )}
+        <p>
+          {category.name.toLowerCase().includes("breaker")
+            ? "When comparing breakers, check rated current, pole count, breaking capacity and trip characteristics against your system requirements."
+            : "For selection, compare rated voltage, current, dimensions and applicable standards on each product page. Confirm compatibility with your equipment before ordering."}
+        </p>
+      </section>
       {category.category_children && category.category_children.length > 0 && (
         <div className="mb-5 flex flex-wrap gap-2">
           {category.category_children.map((child) => (

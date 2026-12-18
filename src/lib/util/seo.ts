@@ -24,7 +24,8 @@ export async function getHreflangAlternates(path: string) {
   })
 
   // The Chinese market is the store's default country.
-  languages["x-default"] = `${baseUrl}/cn${path}`
+  const defaultCode = languages["cn"] ? "cn" : Object.keys(languages)[0]
+  if (defaultCode) languages["x-default"] = `${baseUrl}/${defaultCode}${path}`
 
   return {
     languages,
