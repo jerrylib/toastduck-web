@@ -5,6 +5,7 @@ import ProductActions from "@modules/products/components/product-actions"
 import ProductOnboardingCta from "@modules/products/components/product-onboarding-cta"
 import ProductTabs from "@modules/products/components/product-tabs"
 import RelatedProducts from "@modules/products/components/related-products"
+import ProductReviews from "@modules/reviews/product-reviews"
 import ProductInfo from "@modules/products/templates/product-info"
 import ProductAnalytics from "@modules/products/components/product-analytics"
 import SkeletonRelatedProducts from "@modules/skeletons/templates/skeleton-related-products"
@@ -53,6 +54,9 @@ const ProductTemplate: React.FC<ProductTemplateProps> = ({
           <h2 className="mb-4 text-lg font-semibold text-[#172832]">Specifications &amp; shipping</h2>
           <ProductTabs product={product} />
         </section>
+        <Suspense fallback={null}>
+          <ProductReviews productId={product.id} />
+        </Suspense>
       </div>
       <div
         className="content-container my-16 small:my-32"

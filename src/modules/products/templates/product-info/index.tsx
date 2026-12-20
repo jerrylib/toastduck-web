@@ -1,3 +1,5 @@
+import { Suspense } from "react"
+import { ReviewSummary } from "@modules/reviews/product-reviews"
 import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
@@ -28,6 +30,9 @@ export default function ProductInfo({ product }: { product: HttpTypes.StoreProdu
       <h1 className="mt-2 text-2xl font-semibold leading-tight tracking-tight text-[#172832] sm:text-[30px]" data-testid="product-title">
         {product.title}
       </h1>
+      <Suspense fallback={null}>
+        <ReviewSummary productId={product.id} />
+      </Suspense>
       <p className="mt-2 text-xs text-[#77848a]">
         {product.variants?.[0]?.sku ? `Part No. ${product.variants[0].sku}` : product.handle}
         {product.type?.value ? `　·　${product.type.value}` : ""}
