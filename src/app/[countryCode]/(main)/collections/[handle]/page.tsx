@@ -9,7 +9,7 @@ import { StoreCollection, StoreRegion } from "@medusajs/types"
 import CollectionTemplate from "@modules/collections/templates"
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
 
-import { getCanonicalUrl, getHreflangAlternates } from "@lib/util/seo"
+import { getCanonicalUrl, getHreflangAlternates, paginationSEO } from "@lib/util/seo"
 import BreadcrumbSchema from "@modules/common/components/breadcrumb-schema"
 import ItemListSchema from "@modules/common/components/item-list-schema"
 
@@ -69,6 +69,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   }
 
   const collectionTitle = collection.title || ""
+  const isAbbCollection = params.handle.toLowerCase() === "abb"
   const brandDescriptions: Record<string, string> = {
     schneider: "Browse Schneider Electric products, including electrical protection and power distribution components.",
     abb: "Browse ABB products, including electrical protection and power distribution components.",
@@ -86,16 +87,25 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     }
   }
 
+  if (isAbbCollection) {
+    description = "Browse ABB circuit breakers and electrical components. Compare available models by type and specifications to find a suitable part for your application."
+  }
+
   const collectionPath = `/collections/${params.handle}`
-  const collectionUrl = getCanonicalUrl(collectionPath, params.countryCode)
-  const alternates = await getHreflangAlternates(collectionPath)
+  const { query, suffix } = paginationSEO((await props.searchParams).page)
+  const path = collectionPath + query
+  const collectionUrl = getCanonicalUrl(path, params.countryCode)
+  const alternates = await getHreflangAlternates(path)
+  const title = isAbbCollection
+    ? "ABB Circuit Breakers & Components"
+    : `${collectionTitle} - Electrical Products`
 
   const metadata = {
-    title: `${collectionTitle} - Circuit Breakers & Power Distribution | Toast Duck Store`,
+    title: title + suffix,
     description: description,
     keywords: [collectionTitle, "circuit breaker", "MCB", "miniature circuit breaker", "power distribution"],
     openGraph: {
-      title: `${collectionTitle} - Circuit Breakers & Power Distribution | Toast Duck Store`,
+      title: `${title} | Toast Duck Store`,
       description: description,
       url: collectionUrl,
       type: "website",

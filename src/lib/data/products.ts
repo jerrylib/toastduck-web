@@ -15,7 +15,7 @@ export const listProducts = async ({
   revalidate,
 }: {
   pageParam?: number
-  queryParams?: HttpTypes.FindParams & HttpTypes.StoreProductParams
+  queryParams?: HttpTypes.FindParams & HttpTypes.StoreProductParams & { handle?: string }
   countryCode?: string
   regionId?: string
   /** 缓存时长（秒）；false 表示不缓存，缺省沿用 60 秒 */

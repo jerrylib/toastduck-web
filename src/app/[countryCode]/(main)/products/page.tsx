@@ -2,7 +2,7 @@ import { Metadata } from "next"
 
 import PriceListTemplate from "@modules/price-list/templates"
 import { StockFilter } from "@modules/price-list/templates"
-import { getCanonicalUrl, getHreflangAlternates } from "@lib/util/seo"
+import { getCanonicalUrl, getHreflangAlternates, paginationSEO } from "@lib/util/seo"
 
 type Props = {
   params: Promise<{
@@ -22,11 +22,13 @@ export const revalidate = 86400
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { countryCode } = await props.params
-  const canonicalUrl = getCanonicalUrl("/products", countryCode)
-  const alternates = await getHreflangAlternates("/products")
+  const { query, suffix } = paginationSEO((await props.searchParams).page)
+  const path = "/products" + query
+  const canonicalUrl = getCanonicalUrl(path, countryCode)
+  const alternates = await getHreflangAlternates(path)
 
   return {
-    title: "Products | RMB Prices | Toast Duck",
+    title: "Electrical Products with RMB Prices" + suffix,
     description:
       "Product list with RMB (CNY) pricing for circuit breakers, contactors, variable frequency drives and other industrial electrical components.",
     keywords: [

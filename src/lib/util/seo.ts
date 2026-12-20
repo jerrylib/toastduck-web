@@ -18,14 +18,14 @@ export async function getHreflangAlternates(path: string) {
     region.countries?.forEach((country) => {
       const code = country.iso_2?.toLowerCase()
       if (code) {
-        languages[code] = `${baseUrl}/${code}${path}`
+        languages[`en-${code.toUpperCase()}`] = `${baseUrl}/${code}${path}`
       }
     })
   })
 
   // The Chinese market is the store's default country.
-  const defaultCode = languages["cn"] ? "cn" : Object.keys(languages)[0]
-  if (defaultCode) languages["x-default"] = `${baseUrl}/${defaultCode}${path}`
+  const defaultCode = languages["en-CN"] ? "en-CN" : Object.keys(languages)[0]
+  if (defaultCode) languages["x-default"] = languages[defaultCode]
 
   return {
     languages,
@@ -39,4 +39,11 @@ export async function getHreflangAlternates(path: string) {
  */
 export const getCanonicalUrl = (path: string, countryCode = "cn") => {
   return `${getBaseURL()}/${countryCode.toLowerCase()}${path}`
+}
+
+export function paginationSEO(value?: string) {
+  const page = Number(value)
+  return Number.isSafeInteger(page) && page > 1
+    ? { query: `?page=${page}`, suffix: ` – Page ${page}` }
+    : { query: "", suffix: "" }
 }

@@ -56,7 +56,7 @@ function buildUrlEntry(
   const hreflangLinks = allCountryCodes
     .map(
       (cc) =>
-        `    <xhtml:link rel="alternate" hreflang="${cc}" href="${escapeXml(
+        `    <xhtml:link rel="alternate" hreflang="en-${cc.toUpperCase()}" href="${escapeXml(
           `${baseUrl}/${cc}${path}`
         )}"/>`
     )
@@ -78,8 +78,7 @@ function buildUrlEntry(
     <loc>${escapeXml(loc)}</loc>
 ${lastModifiedEntry}    <changefreq>${changeFrequency}</changefreq>
     <priority>${priority}</priority>
-${hreflangLinks}
-${xDefault}
+${allCountryCodes.length ? hreflangLinks + "\n" + xDefault : ""}
   </url>`
 }
 
@@ -141,6 +140,7 @@ export async function GET(
     const { collections } = await sdk.client.fetch<{ collections: any[] }>(
       "/store/collections",
       {
+        query: { limit: 100 },
         method: "GET",
         cache: "force-cache",
       }
@@ -202,7 +202,7 @@ export async function GET(
           BASE_URL,
           countryCode,
           `/products/${product.handle}`,
-          allCountryCodes,
+          [],
           product.updated_at,
           "weekly",
           0.7

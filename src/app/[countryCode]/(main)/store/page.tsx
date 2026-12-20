@@ -4,7 +4,7 @@ import { SortOptions } from "@modules/store/components/refinement-list/sort-prod
 import StoreTemplate from "@modules/store/templates"
 import { listCategories } from "@lib/data/categories"
 import { listCollections } from "@lib/data/collections"
-import { getCanonicalUrl, getHreflangAlternates } from "@lib/util/seo"
+import { getCanonicalUrl, getHreflangAlternates, paginationSEO } from "@lib/util/seo"
 
 type Props = {
   searchParams: Promise<{
@@ -22,16 +22,18 @@ type Props = {
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const params = await props.params
-  const canonicalUrl = getCanonicalUrl("/store", params.countryCode)
-  const alternates = await getHreflangAlternates("/store")
+  const { query, suffix } = paginationSEO((await props.searchParams).page)
+  const path = "/store" + query
+  const canonicalUrl = getCanonicalUrl(path, params.countryCode)
+  const alternates = await getHreflangAlternates(path)
 
   return {
-    title: "All Products | Power Distribution Components | Toast Duck Store",
-    description: "Browse circuit breakers, automation equipment and power distribution products from ABB, Schneider Electric, Siemens and other brands.",
+    title: "Industrial Circuit Breakers & Parts" + suffix,
+    description: "Browse industrial circuit breakers and electrical components from ABB, Schneider Electric and Siemens. Compare products by brand, category and model.",
     keywords: ["circuit breaker", "MCB", "power distribution", "Schneider Electric", "ABB", "Siemens", "electrical components", "industrial automation"],
     openGraph: {
-      title: "All Products | Power Distribution Components | Toast Duck Store",
-      description: "Browse circuit breakers, automation equipment and power distribution products from ABB, Schneider Electric, Siemens and other brands.",
+      title: "Industrial Circuit Breakers & Parts | Toast Duck Store",
+      description: "Browse industrial circuit breakers and electrical components from ABB, Schneider Electric and Siemens. Compare products by brand, category and model.",
       type: "website",
       url: canonicalUrl,
       images: [

@@ -14,13 +14,13 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const alternates = await getHreflangAlternates("")
 
   return {
-    title: "Toast Duck Store - ABB, Schneider & Siemens Electrical Products",
+    title: "Industrial Electrical Supply & Parts",
     description:
-      "Shop ABB, Schneider Electric, Siemens and other electrical products, including circuit breakers, automation equipment and power distribution components.",
+      "Shop industrial electrical supplies from ABB, Schneider Electric and Siemens, including circuit breakers, contactors and automation equipment.",
     keywords: ["circuit breaker", "MCB", "Schneider Electric", "ABB", "Siemens", "power distribution", "electrical components", "industrial automation"],
     openGraph: {
-      title: "Toast Duck Store - ABB, Schneider & Siemens Electrical Products",
-      description: "Shop ABB, Schneider Electric, Siemens and other electrical products, including circuit breakers, automation equipment and power distribution components.",
+      title: "Industrial Electrical Supply & Parts | Toast Duck Store",
+      description: "Shop industrial electrical supplies from ABB, Schneider Electric and Siemens, including circuit breakers, contactors and automation equipment.",
       type: "website",
       url: canonicalUrl,
       images: [
@@ -47,7 +47,6 @@ export default async function Home(props: {
 
   return (
     <>
-      <h1 className="sr-only">ABB, Schneider Electric and Siemens Electrical Products</h1>
       <New countryCode={countryCode} />
       <Hot countryCode={countryCode} />
     </>

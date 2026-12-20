@@ -9,7 +9,7 @@ import { StoreRegion } from "@medusajs/types"
 import CategoryTemplate from "@modules/categories/templates"
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
 
-import { getCanonicalUrl, getHreflangAlternates } from "@lib/util/seo"
+import { getCanonicalUrl, getHreflangAlternates, paginationSEO } from "@lib/util/seo"
 import BreadcrumbSchema from "@modules/common/components/breadcrumb-schema"
 import ItemListSchema from "@modules/common/components/item-list-schema"
 
@@ -57,18 +57,26 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   try {
     const productCategory = await getCategoryByHandle(params.category)
     const categoryName = productCategory.name || ""
+    const categoryHandle = params.category[params.category.length - 1]?.toLowerCase()
+    const isCircuitBreakerCategory = categoryHandle === "circuit-breaker"
 
-    const title = categoryName + " - Professional Power Distribution Supplier"
+    const title = isCircuitBreakerCategory
+      ? "Industrial Circuit Breakers Supplier"
+      : categoryName + " - Circuit Breakers & Power Distribution"
 
-    const description = productCategory.description ||
-      `Browse ${categoryName} products from Toast Duck Store.`
+    const description = isCircuitBreakerCategory
+      ? "Shop industrial circuit breakers from ABB, Schneider Electric, Siemens and other brands. Compare model specifications and find parts for your application."
+      : productCategory.description ||
+        `Browse ${categoryName} products from Toast Duck Store.`
 
     const categoryPath = `/categories/${params.category.join("/")}`
-    const categoryUrl = getCanonicalUrl(categoryPath, params.countryCode)
-    const alternates = await getHreflangAlternates(categoryPath)
+    const { query, suffix } = paginationSEO((await props.searchParams).page)
+    const path = categoryPath + query
+    const categoryUrl = getCanonicalUrl(path, params.countryCode)
+    const alternates = await getHreflangAlternates(path)
 
     return {
-      title: `${title} | Toast Duck Store`,
+      title: title + suffix,
       description,
       keywords: [categoryName, "circuit breaker", "MCB", "power distribution", "electrical components"],
       openGraph: {

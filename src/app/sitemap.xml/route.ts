@@ -31,11 +31,7 @@ async function getCountryCodes(): Promise<string[]> {
   }
 }
 
-/**
- * Sitemap index：指向每个国家的子 sitemap，如 /sitemap.xml/us。
- * 产品 URL 只出现在默认国家（us）的子 sitemap 中，其余国家子 sitemap
- * 仅包含首页 / store / 集合 / 分类，避免 Google 索引重复产品页。
- */
+// Regional catalogues share a single set of product URLs in sitemap-cn.xml.
 export async function GET() {
   const BASE_URL = getBaseURL()
   const countryCodes = await getCountryCodes()
