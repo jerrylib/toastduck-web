@@ -7,7 +7,7 @@ import "styles/globals.css"
 export const metadata: Metadata = {
   metadataBase: new URL(getBaseURL()),
   title: {
-    default: "Toast Duck Store - ABB, Schneider & Siemens Electrical Products",
+    default: "Electrical Components | Toast Duck Store",
     template: "%s | Toast Duck Store",
   },
   description: "Shop ABB, Schneider Electric, Siemens and other electrical products, including circuit breakers, automation equipment and power distribution components.",
@@ -31,11 +31,11 @@ export const metadata: Metadata = {
     locale: "en_US",
     url: "https://www.toastduck.com",
     siteName: "Toast Duck Store",
-    title: "Toast Duck Store - ABB, Schneider & Siemens Electrical Products",
+    title: "Electrical Components | Toast Duck Store",
     description: "Shop ABB, Schneider Electric, Siemens and other electrical products, including circuit breakers, automation equipment and power distribution components.",
     images: [
       {
-        url: "/og-image.jpg",
+        url: "/opengraph-image.jpg",
         width: 1200,
         height: 630,
         alt: "Toast Duck Store - ABB, Schneider and Siemens electrical products",
@@ -44,9 +44,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Toast Duck Store - ABB, Schneider & Siemens Electrical Products",
+    title: "Electrical Components | Toast Duck Store",
     description: "Shop ABB, Schneider Electric, Siemens and other electrical products, including circuit breakers, automation equipment and power distribution components.",
-    images: ["/og-image.jpg"],
+    images: ["/opengraph-image.jpg"],
   },
 }
 

@@ -4,7 +4,7 @@ import { listProducts } from "@lib/data/products"
 import { getRegion, listRegions } from "@lib/data/regions"
 import ProductTemplate from "@modules/products/templates"
 
-import { getCanonicalUrl, getHreflangAlternates } from "@lib/util/seo"
+import { getCanonicalUrl } from "@lib/util/seo"
 import ProductSchema from "@modules/products/components/product-schema"
 import BreadcrumbSchema from "@modules/common/components/breadcrumb-schema"
 
@@ -71,17 +71,17 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     notFound()
   }
 
-  const productUrl = getCanonicalUrl(`/products/${handle}`, params.countryCode)
-  const alternates = await getHreflangAlternates(`/products/${handle}`)
+  // Only the primary English SKU is submitted in the sitemap.
+  const productUrl = getCanonicalUrl(`/products/${handle}`, "cn")
   const fallbackDescription = `${product.title}. View product specifications, availability, and purchasing details from Toast Duck Store.`
   const description = product.description
     ? product.description.slice(0, 160).trim()
     : fallbackDescription
 
   return {
-    title: `${product.title} - ${product.title.toLowerCase().includes("dz47") ? "Miniature Circuit Breaker MCB" : "Power Distribution Component"} | Toast Duck`,
+    title: product.title,
     description,
-    keywords: [product.title, "circuit breaker", "MCB", "miniature circuit breaker", "Schneider", "ABB", "power distribution", "CE certified", "electrical components"],
+    keywords: [product.title],
     openGraph: {
       title: `${product.title} | Toast Duck Store`,
       description,
@@ -91,7 +91,6 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     },
     alternates: {
       canonical: productUrl,
-      languages: alternates.languages,
     },
   }
 }

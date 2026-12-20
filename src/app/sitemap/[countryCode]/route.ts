@@ -56,7 +56,7 @@ function buildUrlEntry(
   const hreflangLinks = allCountryCodes
     .map(
       (cc) =>
-        `    <xhtml:link rel="alternate" hreflang="${cc}" href="${escapeXml(
+        `    <xhtml:link rel="alternate" hreflang="en-${cc.toUpperCase()}" href="${escapeXml(
           `${baseUrl}/${cc}${path}`
         )}"/>`
     )
@@ -78,8 +78,7 @@ function buildUrlEntry(
     <loc>${escapeXml(loc)}</loc>
 ${lastModifiedEntry}    <changefreq>${changeFrequency}</changefreq>
     <priority>${priority}</priority>
-${hreflangLinks}
-${xDefault}
+${allCountryCodes.length ? hreflangLinks + "\n" + xDefault : ""}
   </url>`
 }
 
@@ -114,30 +113,34 @@ export async function GET(
   }
 
   try {
-    // Include product URLs for every country because each country page has a self canonical.
-    const products: any[] = []
-    let offset = 0
-    const limit = 100
-    while (true) {
-      const {
-        products: batch,
-        count,
-      } = await sdk.client.fetch<{ products: any[]; count: number }>(
-        "/store/products",
-        {
-          method: "GET",
-          query: { limit, offset },
-          cache: "force-cache",
-        }
-      )
-      products.push(...(batch || []))
-      if (!batch || products.length >= count || batch.length < limit) break
-      offset += limit
+    // Product pages share the same content across countries. List them only
+    // in the primary (cn) sitemap to avoid multiplying duplicate product URLs.
+    let products: any[] = []
+    if (isDefault) {
+      let offset = 0
+      const limit = 100
+      while (true) {
+        const {
+          products: batch,
+          count,
+        } = await sdk.client.fetch<{ products: any[]; count: number }>(
+          "/store/products",
+          {
+            method: "GET",
+            query: { limit, offset },
+            cache: "force-cache",
+          }
+        )
+        products.push(...(batch || []))
+        if (!batch || products.length >= count || batch.length < limit) break
+        offset += limit
+      }
     }
 
     const { collections } = await sdk.client.fetch<{ collections: any[] }>(
       "/store/collections",
       {
+        query: { limit: 100 },
         method: "GET",
         cache: "force-cache",
       }
@@ -192,14 +195,14 @@ export async function GET(
       )
     )
 
-    // Products
+    // Products are listed only for the primary country (cn).
     for (const product of products ?? []) {
       urls.push(
         buildUrlEntry(
           BASE_URL,
           countryCode,
           `/products/${product.handle}`,
-          allCountryCodes,
+          [],
           product.updated_at,
           "weekly",
           0.7

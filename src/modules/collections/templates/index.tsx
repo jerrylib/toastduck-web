@@ -36,6 +36,7 @@ export default function CollectionTemplate({
   const collectionId = selectedCollectionId === "all"
     ? undefined
     : selectedCollectionId || collection.id
+  const isAbbCollection = collection.handle.toLowerCase() === "abb"
 
   return (
     <div className="content-container flex flex-col py-6">
@@ -43,7 +44,14 @@ export default function CollectionTemplate({
         <LocalizedClientLink href="/store" className="hover:text-[#df493e]">All products</LocalizedClientLink>
         <span>/ <span className="text-[#526168]">{collection.title}</span></span>
       </nav>
-      <h1 className="mb-5 text-2xl-semi">{collection.title}</h1>
+      <h1 className="mb-2 text-2xl-semi">
+        {isAbbCollection ? "ABB Circuit Breakers & Components" : collection.title}
+      </h1>
+      {isAbbCollection && (
+        <p className="mb-5 max-w-3xl text-sm leading-6 text-[#69777e]">
+          Browse ABB circuit breakers and other electrical components. Compare model specifications to find a suitable part for your application.
+        </p>
+      )}
       <RefinementList
         sortBy={sort}
         q={q}
