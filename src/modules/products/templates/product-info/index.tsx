@@ -1,7 +1,11 @@
+import { Suspense } from "react"
+import { catalogPage } from "@lib/util/catalog-seo"
+import { ReviewSummary } from "@modules/reviews/product-reviews"
 import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
 export default function ProductInfo({ product }: { product: HttpTypes.StoreProduct }) {
+  const copy = catalogPage("products", product.handle)
   const conditionLabels = [
     ...(product.tags?.some((tag) => tag.value === "second-hand") ? ["USED"] : []),
     ...(product.tags?.some((tag) => tag.value === "refurbished") ? ["REFURBISHED"] : []),
@@ -26,8 +30,11 @@ export default function ProductInfo({ product }: { product: HttpTypes.StoreProdu
         </LocalizedClientLink>
       )}
       <h1 className="mt-2 text-2xl font-semibold leading-tight tracking-tight text-[#172832] sm:text-[30px]" data-testid="product-title">
-        {product.title}
+        {copy?.heading ?? product.title}
       </h1>
+      <Suspense fallback={null}>
+        <ReviewSummary productId={product.id} />
+      </Suspense>
       <p className="mt-2 text-xs text-[#77848a]">
         {product.variants?.[0]?.sku ? `Part No. ${product.variants[0].sku}` : product.handle}
         {product.type?.value ? `　·　${product.type.value}` : ""}
@@ -41,12 +48,17 @@ export default function ProductInfo({ product }: { product: HttpTypes.StoreProdu
           ))}
         </div>
       )}
-      {product.description && (
+      {(copy || product.description) && (
         <div className="mt-5 border-t border-[#e9edef] pt-4">
           <h2 className="text-[11px] font-semibold uppercase tracking-wide text-[#6f7d83]">Overview</h2>
-          <p className="mt-2 whitespace-pre-line break-words text-[13px] leading-6 text-[#4c5b62]" data-testid="product-description">
-            {product.description}
-          </p>
+          {copy && (
+            <p className="mt-2 text-[13px] leading-6 text-[#4c5b62]">{copy.description}</p>
+          )}
+          {product.description && product.description !== copy?.description && (
+            <p className="mt-2 whitespace-pre-line break-words text-[13px] leading-6 text-[#4c5b62]" data-testid="product-description">
+              {product.description}
+            </p>
+          )}
         </div>
       )}
       {specifications.length > 0 && (

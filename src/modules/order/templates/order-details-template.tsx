@@ -12,10 +12,12 @@ import React from "react"
 
 type OrderDetailsTemplateProps = {
   order: HttpTypes.StoreOrder
+  reviewedProducts?: string[] | null
 }
 
 const OrderDetailsTemplate: React.FC<OrderDetailsTemplateProps> = ({
   order,
+  reviewedProducts,
 }) => {
   return (
     <div className="flex flex-col justify-center gap-y-4">
@@ -34,7 +36,12 @@ const OrderDetailsTemplate: React.FC<OrderDetailsTemplateProps> = ({
         data-testid="order-details-container"
       >
         <OrderDetails order={order} showStatus />
-        <Items order={order} />
+        <Items order={order} reviewedProducts={reviewedProducts} />
+        {reviewedProducts === null && (
+          <p role="status" className="text-sm text-ui-fg-subtle">
+            Review status is unavailable. Refresh the page to try again.
+          </p>
+        )}
         <ShippingDetails order={order} />
         <OrderSummary order={order} />
         <Help />

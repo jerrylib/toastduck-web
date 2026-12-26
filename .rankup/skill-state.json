@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "skill": "rankup",
+  "source": "example-owner/yan-skills",
+  "installedVersion": "5.1.5",
+  "latestVersion": "5.1.5",
+  "installedAt": "2026-12-26T09:58:17.354Z",
+  "lastCheckedAt": null,
+  "lastUpdatedAt": null,
+  "lastOutcome": "blocked",
+  "lastReason": "remote-check-failed",
+  "scope": "global"
+}

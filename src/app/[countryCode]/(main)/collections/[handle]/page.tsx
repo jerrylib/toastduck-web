@@ -1,4 +1,5 @@
 import { Metadata } from "next"
+import { catalogPage } from "@lib/util/catalog-seo"
 import { notFound } from "next/navigation"
 
 import { getCollectionByHandle, listCollections } from "@lib/data/collections"
@@ -9,7 +10,7 @@ import { StoreCollection, StoreRegion } from "@medusajs/types"
 import CollectionTemplate from "@modules/collections/templates"
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
 
-import { getCanonicalUrl, getHreflangAlternates, paginationSEO } from "@lib/util/seo"
+import { getCanonicalUrl, getHreflangAlternates, paginationSEO, listingRobots } from "@lib/util/seo"
 import BreadcrumbSchema from "@modules/common/components/breadcrumb-schema"
 import ItemListSchema from "@modules/common/components/item-list-schema"
 
@@ -92,20 +93,26 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   }
 
   const collectionPath = `/collections/${params.handle}`
-  const { query, suffix } = paginationSEO((await props.searchParams).page)
+  const search = await props.searchParams
+  const { query, suffix } = paginationSEO(search.page)
   const path = collectionPath + query
   const collectionUrl = getCanonicalUrl(path, params.countryCode)
   const alternates = await getHreflangAlternates(path)
-  const title = isAbbCollection
+  const copy = catalogPage("collections", params.handle)
+  const title = copy?.heading ?? (isAbbCollection
     ? "ABB Circuit Breakers & Components"
-    : `${collectionTitle} - Electrical Products`
+    : `${collectionTitle} - Electrical Products`)
+  if (copy) description = copy.description
+  const socialTitle = `${title}${suffix} | Toast Duck Store`
 
   const metadata = {
+    ...listingRobots(search),
     title: title + suffix,
     description: description,
-    keywords: [collectionTitle, "circuit breaker", "MCB", "miniature circuit breaker", "power distribution"],
+    keywords: copy ? [copy.keyword] : [collectionTitle, "circuit breaker", "MCB", "miniature circuit breaker", "power distribution"],
+    twitter: { card: "summary_large_image", title: socialTitle, description },
     openGraph: {
-      title: `${title} | Toast Duck Store`,
+      title: socialTitle,
       description: description,
       url: collectionUrl,
       type: "website",
@@ -132,6 +139,7 @@ export default async function CollectionPage(props: Props) {
     notFound()
   }
 
+  const listName = catalogPage("collections", params.handle)?.heading ?? collection.title
   const [{ response }, categories, { collections }] = await Promise.all([listProducts({
     countryCode: params.countryCode,
     queryParams: { collection_id: [collection.id], limit: 30, fields: "handle,title,thumbnail" } as any,
@@ -143,13 +151,12 @@ export default async function CollectionPage(props: Props) {
         countryCode={params.countryCode}
         items={[
           { name: "Collections", url: "/store" },
-          { name: collection.title || "" },
+          { name: listName || "" },
         ]}
       />
       <ItemListSchema
         items={response.products}
-        listName={collection.title || "Collection"}
-        countryCode={params.countryCode}
+        listName={listName || "Collection"}
       />
       <CollectionTemplate
         collection={collection}

@@ -1,4 +1,5 @@
 import { HttpTypes } from "@medusajs/types"
+import { catalogPage } from "@lib/util/catalog-seo"
 import { Suspense } from "react"
 
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
@@ -46,6 +47,7 @@ export default function CategoryTemplate({
   }
   getParents(category)
   const isCircuitBreakerCategory = category.handle.toLowerCase() === "circuit-breaker"
+  const copy = catalogPage("categories", category.handle)
 
   return (
     <div className="content-container flex flex-col py-6" data-testid="category-container">
@@ -54,22 +56,22 @@ export default function CategoryTemplate({
         {parents.map((parent) => (
           <span key={parent.id}>/ <LocalizedClientLink href={`/categories/${parent.handle}`} className="hover:text-[#df493e]">{parent.name}</LocalizedClientLink></span>
         ))}
-        <span>/ <span className="text-[#526168]">{category.name}</span></span>
+        <span>/ <span className="text-[#526168]">{copy?.heading ?? category.name}</span></span>
       </nav>
       <h1 className="mb-2 text-2xl-semi" data-testid="category-page-title">
-        {isCircuitBreakerCategory ? "Industrial Circuit Breakers" : category.name}
+        {copy?.heading ?? (isCircuitBreakerCategory ? "Industrial Circuit Breakers" : category.name)}
       </h1>
-      {category.description && <p className="mb-5 max-w-3xl text-sm leading-6 text-[#69777e]">{category.description}</p>}
+      {category.description && category.description !== copy?.description && <p className="mb-5 max-w-3xl text-sm leading-6 text-[#69777e]">{category.description}</p>}
       <section className="mb-5 max-w-3xl text-sm leading-6 text-[#69777e]">
-        {!category.description && (
+        {!copy && !category.description && (
           <p>Browse {category.name} models and compare product specifications before selecting a component for your application.</p>
         )}
         <p>
-          {isCircuitBreakerCategory
+          {copy?.description ?? (isCircuitBreakerCategory
             ? "Find circuit breakers from ABB, Schneider Electric, Siemens and other brands. Compare rated current, pole count, breaking capacity and trip characteristics before choosing a model."
             : category.name.toLowerCase().includes("breaker")
               ? "When comparing breakers, check rated current, pole count, breaking capacity and trip characteristics against your system requirements."
-            : "For selection, compare rated voltage, current, dimensions and applicable standards on each product page. Confirm compatibility with your equipment before ordering."}
+              : "For selection, compare rated voltage, current, dimensions and applicable standards on each product page. Confirm compatibility with your equipment before ordering.")}
         </p>
       </section>
       {category.category_children && category.category_children.length > 0 && (

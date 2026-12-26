@@ -1,3 +1,4 @@
+import { getReviewedProducts } from "@lib/data/reviews"
 import { retrieveOrder } from "@lib/data/orders"
 import OrderDetailsTemplate from "@modules/order/templates/order-details-template"
 import { Metadata } from "next"
@@ -29,5 +30,10 @@ export default async function OrderDetailPage(props: Props) {
     notFound()
   }
 
-  return <OrderDetailsTemplate order={order} />
+  const reviewedProducts =
+    order.fulfillment_status === "delivered" && order.status !== "canceled"
+      ? await getReviewedProducts(order.id)
+      : undefined
+
+  return <OrderDetailsTemplate order={order} reviewedProducts={reviewedProducts} />
 }

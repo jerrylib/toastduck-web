@@ -12,6 +12,7 @@
     "build": "next build",
     "start": "next start -p 8000",
     "lint": "next lint",
+    "test:rankup": "node --test scripts/rankup.test.cjs",
     "analyze": "ANALYZE=true next build",
     "docker:build": "docker build . -t crpi-49ga0gey2m9bonto.cn-shanghai.personal.cr.aliyuncs.com/ferris0917/toastduck-web:latest --no-cache",
     "docker:push": "docker push crpi-49ga0gey2m9bonto.cn-shanghai.personal.cr.aliyuncs.com/ferris0917/toastduck-web:latest"

@@ -1,4 +1,5 @@
 import { Metadata } from "next"
+import { catalogPage } from "@lib/util/catalog-seo"
 import { notFound } from "next/navigation"
 
 import { getCategoryByHandle, listCategories } from "@lib/data/categories"
@@ -9,7 +10,7 @@ import { StoreRegion } from "@medusajs/types"
 import CategoryTemplate from "@modules/categories/templates"
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
 
-import { getCanonicalUrl, getHreflangAlternates, paginationSEO } from "@lib/util/seo"
+import { getCanonicalUrl, getHreflangAlternates, paginationSEO, listingRobots } from "@lib/util/seo"
 import BreadcrumbSchema from "@modules/common/components/breadcrumb-schema"
 import ItemListSchema from "@modules/common/components/item-list-schema"
 
@@ -54,44 +55,46 @@ export async function generateStaticParams() {
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const params = await props.params
-  try {
-    const productCategory = await getCategoryByHandle(params.category)
-    const categoryName = productCategory.name || ""
-    const categoryHandle = params.category[params.category.length - 1]?.toLowerCase()
-    const isCircuitBreakerCategory = categoryHandle === "circuit-breaker"
+  const productCategory = await getCategoryByHandle(params.category)
+  if (!productCategory) notFound()
+  const categoryName = productCategory.name || ""
+  const categoryHandle = params.category[params.category.length - 1]?.toLowerCase()
+  const isCircuitBreakerCategory = categoryHandle === "circuit-breaker"
 
-    const title = isCircuitBreakerCategory
-      ? "Industrial Circuit Breakers Supplier"
-      : categoryName + " - Circuit Breakers & Power Distribution"
+  const copy = catalogPage("categories", productCategory.handle)
+  const title = copy?.heading ?? (isCircuitBreakerCategory
+    ? "Industrial Circuit Breakers Supplier"
+    : categoryName + " - Circuit Breakers & Power Distribution")
 
-    const description = isCircuitBreakerCategory
-      ? "Shop industrial circuit breakers from ABB, Schneider Electric, Siemens and other brands. Compare model specifications and find parts for your application."
-      : productCategory.description ||
-        `Browse ${categoryName} products from Toast Duck Store.`
+  const description = copy?.description ?? (isCircuitBreakerCategory
+    ? "Shop industrial circuit breakers from ABB, Schneider Electric, Siemens and other brands. Compare model specifications and find parts for your application."
+    : productCategory.description ||
+      `Browse ${categoryName} products from Toast Duck Store.`)
 
-    const categoryPath = `/categories/${params.category.join("/")}`
-    const { query, suffix } = paginationSEO((await props.searchParams).page)
-    const path = categoryPath + query
-    const categoryUrl = getCanonicalUrl(path, params.countryCode)
-    const alternates = await getHreflangAlternates(path)
+  const categoryPath = `/categories/${params.category.join("/")}`
+  const search = await props.searchParams
+  const { query, suffix } = paginationSEO(search.page)
+  const path = categoryPath + query
+  const categoryUrl = getCanonicalUrl(path, params.countryCode)
+  const alternates = await getHreflangAlternates(path)
+  const socialTitle = `${title}${suffix} | Toast Duck Store`
 
-    return {
-      title: title + suffix,
+  return {
+    ...listingRobots(search),
+    title: title + suffix,
+    description,
+    keywords: copy ? [copy.keyword] : [categoryName, "circuit breaker", "MCB", "power distribution", "electrical components"],
+    twitter: { card: "summary_large_image", title: socialTitle, description },
+    openGraph: {
+      title: socialTitle,
       description,
-      keywords: [categoryName, "circuit breaker", "MCB", "power distribution", "electrical components"],
-      openGraph: {
-        title: `${title} | Toast Duck Store`,
-        description,
-        url: categoryUrl,
-        type: "website",
-      },
-      alternates: {
-        canonical: categoryUrl,
-        languages: alternates.languages,
-      },
-    }
-  } catch (error) {
-    notFound()
+      url: categoryUrl,
+      type: "website",
+    },
+    alternates: {
+      canonical: categoryUrl,
+      languages: alternates.languages,
+    },
   }
 }
 
@@ -106,6 +109,7 @@ export default async function CategoryPage(props: Props) {
     notFound()
   }
 
+  const listName = catalogPage("categories", productCategory.handle)?.heading ?? productCategory.name
   const [{ response }, categories, { collections }] = await Promise.all([listProducts({
     countryCode: params.countryCode,
     queryParams: { category_id: [productCategory.id], limit: 30, fields: "handle,title,thumbnail" } as any,
@@ -117,13 +121,12 @@ export default async function CategoryPage(props: Props) {
         countryCode={params.countryCode}
         items={[
           { name: "Categories", url: "/store" },
-          { name: productCategory.name || "" },
+          { name: listName || "" },
         ]}
       />
       <ItemListSchema
         items={response.products}
-        listName={productCategory.name || "Category"}
-        countryCode={params.countryCode}
+        listName={listName || "Category"}
       />
       <CategoryTemplate
         category={productCategory}
