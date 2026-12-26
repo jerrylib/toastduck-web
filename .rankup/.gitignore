@@ -54,3 +54,7 @@ agentic/**/*.txt
 !package.json
 !tsconfig.json
 # <<< rankup-clean <<<
+
+# Curated keyword report linked from keywords.md
+!/toastduck-keywords-2026-12-26.csv
+!/toastduck-seo-pages-2026-12-26.csv

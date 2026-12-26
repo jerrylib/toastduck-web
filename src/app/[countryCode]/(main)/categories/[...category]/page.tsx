@@ -1,4 +1,5 @@
 import { Metadata } from "next"
+import { catalogPage } from "@lib/util/catalog-seo"
 import { notFound } from "next/navigation"
 
 import { getCategoryByHandle, listCategories } from "@lib/data/categories"
@@ -60,27 +61,30 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     const categoryHandle = params.category[params.category.length - 1]?.toLowerCase()
     const isCircuitBreakerCategory = categoryHandle === "circuit-breaker"
 
-    const title = isCircuitBreakerCategory
+    const copy = catalogPage("categories", productCategory.handle)
+    const title = copy?.heading ?? (isCircuitBreakerCategory
       ? "Industrial Circuit Breakers Supplier"
-      : categoryName + " - Circuit Breakers & Power Distribution"
+      : categoryName + " - Circuit Breakers & Power Distribution")
 
-    const description = isCircuitBreakerCategory
+    const description = copy?.description ?? (isCircuitBreakerCategory
       ? "Shop industrial circuit breakers from ABB, Schneider Electric, Siemens and other brands. Compare model specifications and find parts for your application."
       : productCategory.description ||
-        `Browse ${categoryName} products from Toast Duck Store.`
+        `Browse ${categoryName} products from Toast Duck Store.`)
 
     const categoryPath = `/categories/${params.category.join("/")}`
     const { query, suffix } = paginationSEO((await props.searchParams).page)
     const path = categoryPath + query
     const categoryUrl = getCanonicalUrl(path, params.countryCode)
     const alternates = await getHreflangAlternates(path)
+    const socialTitle = `${title}${suffix} | Toast Duck Store`
 
     return {
       title: title + suffix,
       description,
-      keywords: [categoryName, "circuit breaker", "MCB", "power distribution", "electrical components"],
+      keywords: copy ? [copy.keyword] : [categoryName, "circuit breaker", "MCB", "power distribution", "electrical components"],
+      twitter: { card: "summary_large_image", title: socialTitle, description },
       openGraph: {
-        title: `${title} | Toast Duck Store`,
+        title: socialTitle,
         description,
         url: categoryUrl,
         type: "website",
@@ -106,6 +110,7 @@ export default async function CategoryPage(props: Props) {
     notFound()
   }
 
+  const listName = catalogPage("categories", productCategory.handle)?.heading ?? productCategory.name
   const [{ response }, categories, { collections }] = await Promise.all([listProducts({
     countryCode: params.countryCode,
     queryParams: { category_id: [productCategory.id], limit: 30, fields: "handle,title,thumbnail" } as any,
@@ -117,12 +122,12 @@ export default async function CategoryPage(props: Props) {
         countryCode={params.countryCode}
         items={[
           { name: "Categories", url: "/store" },
-          { name: productCategory.name || "" },
+          { name: listName || "" },
         ]}
       />
       <ItemListSchema
         items={response.products}
-        listName={productCategory.name || "Category"}
+        listName={listName || "Category"}
         countryCode={params.countryCode}
       />
       <CategoryTemplate

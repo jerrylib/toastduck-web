@@ -1,4 +1,5 @@
 import { getBaseURL } from "@lib/util/env"
+import { productName } from "@lib/util/catalog-seo"
 
 type ItemListProduct = {
   title?: string
@@ -26,7 +27,7 @@ export default function ItemListSchema({
       "@type": "ListItem",
       position: index + 1,
       url: `${baseUrl}/${countryCode}/products/${item.handle}`,
-      name: item.title,
+      name: productName(item),
       ...(item.thumbnail ? { image: item.thumbnail } : {}),
     })),
   }

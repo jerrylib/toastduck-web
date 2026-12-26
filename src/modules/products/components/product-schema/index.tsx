@@ -1,5 +1,6 @@
 import { HttpTypes } from "@medusajs/types"
 import { getBaseURL } from "@lib/util/env"
+import { catalogPage } from "@lib/util/catalog-seo"
 
 export default function ProductSchema({
   product,
@@ -11,6 +12,7 @@ export default function ProductSchema({
   countryCode: string
 }) {
   const baseUrl = getBaseURL()
+  const copy = catalogPage("products", product.handle)
   const variants = product.variants ?? []
   const pricedVariants = variants
     .filter((variant) => typeof variant.calculated_price?.calculated_amount === "number")
@@ -41,9 +43,9 @@ export default function ProductSchema({
   const schema: Record<string, any> = {
     "@context": "https://schema.org/",
     "@type": "Product",
-    "name": product.title,
+    "name": copy?.heading ?? product.title,
     ...(images.length ? { "image": images } : {}),
-    "description": product.description || product.subtitle,
+    "description": copy?.description ?? (product.description || product.subtitle),
     "sku": pricedVariant?.sku,
     ...(product.metadata?.mpn ? { "mpn": product.metadata.mpn } : {}),
     ...(product.metadata?.brand ? { "brand": {

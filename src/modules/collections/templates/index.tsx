@@ -1,4 +1,5 @@
 import { HttpTypes } from "@medusajs/types"
+import { catalogPage } from "@lib/util/catalog-seo"
 import { Suspense } from "react"
 
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
@@ -37,16 +38,20 @@ export default function CollectionTemplate({
     ? undefined
     : selectedCollectionId || collection.id
   const isAbbCollection = collection.handle.toLowerCase() === "abb"
+  const copy = catalogPage("collections", collection.handle)
 
   return (
     <div className="content-container flex flex-col py-6">
       <nav aria-label="Breadcrumb" className="mb-3 flex flex-wrap gap-2 text-xs text-[#87939b]">
         <LocalizedClientLink href="/store" className="hover:text-[#df493e]">All products</LocalizedClientLink>
-        <span>/ <span className="text-[#526168]">{collection.title}</span></span>
+        <span>/ <span className="text-[#526168]">{copy?.heading ?? collection.title}</span></span>
       </nav>
       <h1 className="mb-2 text-2xl-semi">
-        {isAbbCollection ? "ABB Circuit Breakers & Components" : collection.title}
+        {copy?.heading ?? (isAbbCollection ? "ABB Circuit Breakers & Components" : collection.title)}
       </h1>
+      {copy && (
+        <p className="mb-5 max-w-3xl text-sm leading-6 text-[#69777e]">{copy.description}</p>
+      )}
       {isAbbCollection && (
         <p className="mb-5 max-w-3xl text-sm leading-6 text-[#69777e]">
           Browse ABB circuit breakers and other electrical components. Compare model specifications to find a suitable part for your application.

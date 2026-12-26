@@ -250,3 +250,168 @@ test("the origin robots policy allows public pages while excluding private route
     assert.ok(rules.disallow.includes(path))
   assert.equal(sitemap, "https://www.toastduck.com/sitemap.xml")
 })
+
+// Render the actual catalog copy and Next metadata, with no store connection.
+test("all 40 search targets match the visible heading, metadata and structured data", async () => {
+  const React = require("react")
+  const { renderToStaticMarkup } = require("react-dom/server")
+  const render = (component, props) =>
+    renderToStaticMarkup(React.createElement(component, props))
+  const catalog = load("lib/util/catalog-seo.ts")
+  const origin = "https://example.test"
+  const env = { getBaseURL: () => origin }
+  const regions = {
+    listRegions: async () => [
+      { countries: [{ iso_2: "ca" }, { iso_2: "cn" }] },
+    ],
+    getRegion: async () => ({ currency_code: "cad" }),
+  }
+  const seo = load("lib/util/seo.ts", {
+    "@lib/data/regions": regions,
+    "./env": env,
+  })
+  const empty = { default: () => null }
+  let record
+  const deps = {
+    react: React,
+    "react/jsx-runtime": require("react/jsx-runtime"),
+    "next/navigation": { notFound: () => assert.fail("missing record") },
+    "@lib/util/catalog-seo": catalog,
+    "@lib/util/seo": seo,
+    "@lib/util/env": env,
+    "@lib/data/regions": regions,
+    "@lib/data/products": {
+      listProducts: async () => ({ response: { products: [record] } }),
+    },
+    "@lib/data/categories": {
+      getCategoryByHandle: async () => record,
+      listCategories: async () => [],
+    },
+    "@lib/data/collections": {
+      getCollectionByHandle: async () => record,
+      listCollections: async () => ({ collections: [] }),
+    },
+    "@modules/reviews/product-reviews": { ReviewSummary: () => null },
+    "@modules/common/components/localized-client-link": { default: "a" },
+    "@modules/store/components/refinement-list": empty,
+    "@modules/store/templates/paginated-products": empty,
+    "@modules/skeletons/templates/skeleton-product-grid": empty,
+    "@modules/common/components/breadcrumb-schema": empty,
+    "@modules/products/templates": empty,
+  }
+  const productSchema = load(
+    "modules/products/components/product-schema/index.tsx",
+    deps
+  ).default
+  const itemList = load(
+    "modules/common/components/item-list-schema/index.tsx",
+    deps
+  ).default
+  deps["@modules/products/components/product-schema"] = {
+    default: productSchema,
+  }
+  deps["@modules/common/components/item-list-schema"] = { default: itemList }
+  const csv = fs.readFileSync(
+    ".rankup/toastduck-keywords-2026-12-26.csv",
+    "utf8"
+  )
+  const targets = csv
+    .trim()
+    .split(/\r?\n/)
+    .slice(1)
+    .map((line) => {
+      const fields = line.split('","')
+      const [, , section, handle] = new URL(fields[5]).pathname.split("/")
+      return { section, handle, keyword: fields[2] }
+    })
+  assert.equal(targets.length, 40)
+  const titles = new Set(),
+    descriptions = new Set()
+  for (const section of ["products", "categories", "collections"]) {
+    const isProduct = section === "products"
+    const isCategory = section === "categories"
+    const template = isProduct
+      ? "products/templates/product-info"
+      : section + "/templates"
+    const body = load("modules/" + template + "/index.tsx", deps).default
+    deps["@modules/" + template] = { default: body }
+    const segment = isCategory ? "[...category]" : "[handle]"
+    const route = load(
+      "app/[countryCode]/(main)/" + section + "/" + segment + "/page.tsx",
+      deps
+    )
+    for (const { handle, keyword } of targets.filter(
+      (t) => t.section === section
+    )) {
+      record = {
+        id: "test",
+        handle,
+        title: handle,
+        name: handle,
+        variants: [
+          {
+            sku: "PART",
+            calculated_price: {
+              calculated_amount: 12.34,
+              currency_code: "cad",
+            },
+          },
+        ],
+      }
+      const props = {
+        params: Promise.resolve({
+          handle,
+          category: [handle],
+          countryCode: "ca",
+        }),
+        searchParams: Promise.resolve({}),
+      }
+      const meta = await route.generateMetadata(props)
+      const page = await route.default(props)
+      const html = render(
+        body,
+        isProduct ? { product: record } : page.props.children[2].props
+      )
+      const h1 = html.match(/<h1[^>]*>(.*?)<\/h1>/)?.[1]
+      assert.ok(h1 && meta.title.startsWith(h1), handle)
+      assert.ok(html.includes(meta.description), handle)
+      assert.equal(meta.keywords[0], keyword)
+      assert.equal(meta.openGraph.description, meta.description)
+      assert.equal(meta.twitter.title, meta.openGraph.title)
+      const url =
+        origin + "/" + (isProduct ? "cn" : "ca") + "/" + section + "/" + handle
+      assert.equal(meta.alternates.canonical, url)
+      const schema = page.props.children[1]
+      const json = JSON.parse(
+        schema.type(schema.props).props.dangerouslySetInnerHTML.__html
+      )
+      assert.equal(json.name, h1)
+      if (isProduct) {
+        assert.equal(json.description, meta.description)
+        assert.equal(json.offers.price, 12.34)
+        assert.equal(meta.title.endsWith(" Price"), keyword.endsWith(" price"))
+        record.variants = []
+        const unpriced = await route.generateMetadata(props)
+        assert.equal(unpriced.title, h1)
+      } else {
+        const next = await route.generateMetadata({
+          ...props,
+          searchParams: Promise.resolve({ page: "2" }),
+        })
+        assert.equal(next.alternates.canonical, url + "?page=2")
+        assert.equal(next.alternates.languages["en-CA"], url + "?page=2")
+        assert.ok(next.title.endsWith("Page 2"))
+      }
+      titles.add(meta.title)
+      descriptions.add(meta.description)
+    }
+  }
+  assert.equal(titles.size, 40)
+  assert.equal(descriptions.size, 40)
+  assert.equal(
+    catalog.productName({ handle: "unlisted", title: "Original" }),
+    "Original"
+  )
+  assert.equal(catalog.catalogPage("collections", "abb"), undefined)
+  assert.equal(catalog.catalogPage("categories", "circuit-breaker"), undefined)
+})

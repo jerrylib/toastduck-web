@@ -5,6 +5,7 @@ import { getRegion, listRegions } from "@lib/data/regions"
 import ProductTemplate from "@modules/products/templates"
 
 import { getCanonicalUrl } from "@lib/util/seo"
+import { catalogPage, productName } from "@lib/util/catalog-seo"
 import ProductSchema from "@modules/products/components/product-schema"
 import BreadcrumbSchema from "@modules/common/components/breadcrumb-schema"
 
@@ -74,19 +75,28 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   // Only the primary English SKU is submitted in the sitemap.
   const productUrl = getCanonicalUrl(`/products/${handle}`, "cn")
   const fallbackDescription = `${product.title}. View product specifications, availability, and purchasing details from Toast Duck Store.`
-  const description = product.description
+  const copy = catalogPage("products", handle)
+  const showPrice = copy?.keyword.endsWith(" price") && product.variants?.some(
+    (variant) => (variant.calculated_price?.calculated_amount ?? 0) > 0 &&
+      variant.calculated_price?.currency_code
+  )
+  const title = productName(product) + (showPrice ? " Price" : "")
+  const description = copy?.description ?? (product.description
     ? product.description.slice(0, 160).trim()
-    : fallbackDescription
+    : fallbackDescription)
+  const socialTitle = `${title} | Toast Duck Store`
+  const images = product.thumbnail ? [{ url: product.thumbnail }] : []
 
   return {
-    title: product.title,
+    title,
     description,
-    keywords: [product.title],
+    keywords: [copy?.keyword ?? product.title],
+    twitter: { card: "summary_large_image", title: socialTitle, description, images },
     openGraph: {
-      title: `${product.title} | Toast Duck Store`,
+      title: socialTitle,
       description,
       url: productUrl,
-      images: product.thumbnail ? [{ url: product.thumbnail }] : [],
+      images,
       type: "website",
     },
     alternates: {
@@ -118,7 +128,7 @@ export default async function ProductPage(props: Props) {
         countryCode={params.countryCode}
         items={[
           { name: "Products", url: "/store" },
-          { name: pricedProduct.title || "" },
+          { name: productName(pricedProduct) },
         ]}
       />
       <ProductSchema product={pricedProduct} region={region} countryCode={params.countryCode} />

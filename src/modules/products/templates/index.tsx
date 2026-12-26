@@ -1,4 +1,5 @@
 import React, { Suspense } from "react"
+import { productName } from "@lib/util/catalog-seo"
 
 import ImageGallery from "@modules/products/components/image-gallery"
 import ProductActions from "@modules/products/components/product-actions"
@@ -38,10 +39,10 @@ const ProductTemplate: React.FC<ProductTemplateProps> = ({
           <span>/</span>
           <LocalizedClientLink href="/store" className="hover:text-[#26363f]">Products</LocalizedClientLink>
           {product.collection && <><span>/</span><LocalizedClientLink href={`/collections/${product.collection.handle}`} className="hover:text-[#26363f]">{product.collection.title}</LocalizedClientLink></>}
-          <span>/</span><span className="max-w-[260px] truncate text-[#526168]">{product.title}</span>
+          <span>/</span><span className="max-w-[260px] truncate text-[#526168]">{productName(product)}</span>
         </nav>
         <section className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.9fr)_280px] lg:gap-8">
-          <ImageGallery images={product?.images || []} productTitle={product?.title} tags={product.tags} />
+          <ImageGallery images={product?.images || []} productTitle={productName(product)} tags={product.tags} />
           <ProductInfo product={product} />
           <aside className="flex flex-col gap-4 lg:sticky lg:top-28">
             <ProductOnboardingCta />

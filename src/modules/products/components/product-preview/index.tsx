@@ -1,5 +1,5 @@
 import { Text } from "@medusajs/ui"
-import { listProducts } from "@lib/data/products"
+import { productName } from "@lib/util/catalog-seo"
 import { getProductPrice } from "@lib/util/get-product-price"
 import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
@@ -15,14 +15,7 @@ export default async function ProductPreview({
   isFeatured?: boolean
   region: HttpTypes.StoreRegion
 }) {
-  // const pricedProduct = await listProducts({
-  //   regionId: region.id,
-  //   queryParams: { id: [product.id!] },
-  // }).then(({ response }) => response.products[0])
-
-  // if (!pricedProduct) {
-  //   return null
-  // }
+  const name = productName(product)
 
   const { cheapestPrice } = getProductPrice({
     product,
@@ -41,7 +34,7 @@ export default async function ProductPreview({
           images={product.images}
           size="full"
           isFeatured={isFeatured}
-          alt={product.title}
+          alt={name}
         />
         </div>
         {conditionLabels.length > 0 && (
@@ -56,7 +49,7 @@ export default async function ProductPreview({
         )}
         <div className="mt-2.5 flex min-h-[98px] flex-col gap-1">
           <Text className="line-clamp-2 min-h-9 text-[13px] font-medium leading-[18px] text-[#26363f]" data-testid="product-title">
-            {product.title}
+            {name}
           </Text>
           {product.description && (
             <p className="line-clamp-2 text-[11px] leading-4 text-[#77838a]">
