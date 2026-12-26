@@ -108,18 +108,12 @@ export async function GET(
       )
     )
 
-    // Products list with RMB prices
-    urls.push(
-      buildUrlEntry(
-        BASE_URL,
-        countryCode,
-        "/products",
-        allCountryCodes,
-        undefined,
-        "daily",
-        0.7
+    // This price list always reads the CN catalogue, even under another prefix.
+    if (isDefault) {
+      urls.push(
+        buildUrlEntry(BASE_URL, countryCode, "/products", [], undefined, "daily", 0.7)
       )
-    )
+    }
 
     // Products are listed only for the primary country (cn).
     for (const product of products ?? []) {

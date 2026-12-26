@@ -191,7 +191,7 @@ test("all catalogue pages appear even when the server caps the page size", async
     assert.equal(response.status, 200)
     const xml = await response.text()
     const locs = xml.match(/<loc>.*?<\/loc>/g)
-    assert.equal(locs.length, 3 + 137 * (cc === "cn" ? 3 : 2))
+    assert.equal(locs.length, (cc === "cn" ? 3 : 2) * 138)
     assert.equal(new Set(locs).size, locs.length)
     assert.match(xml, /categories\/a&amp;b-136/)
     assert.match(xml, /collections\/a&amp;b-136/)
@@ -414,4 +414,203 @@ test("all 40 search targets match the visible heading, metadata and structured d
   )
   assert.equal(catalog.catalogPage("collections", "abb"), undefined)
   assert.equal(catalog.catalogPage("categories", "circuit-breaker"), undefined)
+})
+
+test("11 markets publish only one copy of each SKU and the CNY list", async () => {
+  const countries = "ae bd ca cn eg my ng ph sg th us".split(" ")
+  let productRequests = 0
+  const { child } = maps(async (path, { query }) => {
+    if (path === "/store/regions")
+      return {
+        regions: [{ countries: countries.map((iso_2) => ({ iso_2 })) }],
+        count: 1,
+      }
+    const key = path.slice(7).replace("-", "_")
+    if (key !== "products") return { [key]: [], count: 0 }
+    productRequests++
+    assert.equal(query.order, "id")
+    const count = 5182
+    return {
+      count,
+      products: Array.from(
+        { length: Math.min(query.limit, count - query.offset) },
+        (_, n) => ({ handle: "part-" + (query.offset + n) })
+      ),
+    }
+  })
+  const locs = []
+  for (const country of countries) {
+    const res = await child(country)
+    assert.equal(res.status, 200)
+    const xml = await res.text()
+    locs.push(...Array.from(xml.matchAll(/<loc>([^<]+)<\/loc>/g), (m) => m[1]))
+  }
+  assert.equal(productRequests, 52)
+  assert.equal(locs.filter((url) => url.includes("/products/")).length, 5182)
+  assert.equal(new Set(locs).size, locs.length)
+  assert.ok(
+    locs
+      .filter((url) => url.includes("/products"))
+      .every((url) => url.includes("/cn/products"))
+  )
+  assert.equal(locs.filter((url) => url.endsWith("/products")).length, 1)
+})
+
+test("duplicate handles, changes in count and a missing primary market fail closed", async () => {
+  for (const second of [
+    { handle: "a", count: 2 },
+    { handle: "b", count: 3 },
+    { handle: "", count: 2 },
+  ]) {
+    const { child } = maps(async (path, { query }) => {
+      if (path === "/store/regions") return regions
+      if (path === "/store/products")
+        return query.offset
+          ? { products: [{ handle: second.handle }], count: second.count }
+          : { products: [{ handle: "a" }], count: 2 }
+      return { [path.slice(7).replace("-", "_")]: [], count: 0 }
+    })
+    assert.equal((await child("cn")).status, 503)
+  }
+  const { index } = maps(async () => ({
+    regions: [{ countries: [{ iso_2: "ca" }] }],
+    count: 1,
+  }))
+  assert.equal((await index()).status, 503)
+})
+
+test("only verified product aliases redirect and real missing items stay 404", async () => {
+  const products = new Map()
+  const route = load("app/[countryCode]/(main)/products/[handle]/page.tsx", {
+    "react/jsx-runtime": require("react/jsx-runtime"),
+    "next/navigation": {
+      notFound() {
+        throw Error("404")
+      },
+      permanentRedirect(url) {
+        throw Error("308 " + url)
+      },
+    },
+    "@lib/data/products": {
+      listProducts: async ({ queryParams }) => ({
+        response: {
+          products: [products.get(queryParams.handle)].filter(Boolean),
+        },
+      }),
+    },
+    "@lib/data/regions": { getRegion: async () => ({}) },
+    "@lib/util/seo": { getCanonicalUrl: (p) => "/cn" + p },
+    "@lib/util/catalog-seo": load("lib/util/catalog-seo.ts"),
+    "@modules/products/templates": {},
+    "@modules/products/components/product-schema": {},
+    "@modules/common/components/breadcrumb-schema": {},
+  })
+  const get = (handle) =>
+    route.generateMetadata({
+      params: Promise.resolve({ countryCode: "bd", handle }),
+    })
+  await assert.rejects(get("ATV610D15N4"), /404/)
+  products.set("atv610d15n4", { handle: "atv610d15n4", title: "drive" })
+  await assert.rejects(get("ATV610D15N4"), /308 \/bd\/products\/atv610d15n4/)
+  assert.equal(
+    (await get("atv610d15n4")).alternates.canonical,
+    "/cn/products/atv610d15n4"
+  )
+  const series = { handle: "tesys-d-series", variants: [] }
+  products.set(series.handle, series)
+  await assert.rejects(get("LC1D326M7C"), /404/)
+  series.variants.push({ sku: "LC1D326M7C" })
+  await assert.rejects(get("LC1D326M7C"), /308 \/bd\/products\/tesys-d-series/)
+  products.set("LC1D326M7C", { handle: "LC1D326M7C", title: "original" })
+  assert.equal((await get("LC1D326M7C")).title, "original")
+})
+
+test("an upstream region failure cannot turn a valid product into a 404", async () => {
+  const api = load("lib/data/regions.ts", {
+    "@lib/config": {
+      sdk: {
+        client: {
+          fetch: async () => {
+            throw Error("upstream unavailable")
+          },
+        },
+      },
+    },
+    "./cookies": { getCacheOptions: async () => ({}) },
+    "@lib/util/medusa-error": {
+      default: (error) => {
+        throw error
+      },
+    },
+  })
+  await assert.rejects(api.getRegion("cn"), /upstream unavailable/)
+})
+
+test("RMB pages retain page numbers on the cn canonical and exclude filters", async () => {
+  const seo = load("lib/util/seo.ts", {
+    "@lib/data/regions": {},
+    "./env": { getBaseURL: () => "https://example.test" },
+  })
+  const route = load("app/[countryCode]/(main)/products/page.tsx", {
+    "react/jsx-runtime": require("react/jsx-runtime"),
+    "@lib/util/seo": seo,
+    "@modules/price-list/templates": {},
+  })
+  const meta = (searchParams) =>
+    route.generateMetadata({ params: { countryCode: "us" }, searchParams })
+  const clean = await meta({ page: "2" })
+  assert.equal(
+    clean.alternates.canonical,
+    "https://example.test/cn/products?page=2"
+  )
+  assert.equal(clean.alternates.languages, undefined)
+  assert.equal(clean.robots, undefined)
+  for (const key of [
+    "q",
+    "stock",
+    "category",
+    "collection",
+    "sortBy",
+    "tags",
+    "category_id",
+    "collection_id",
+  ]) {
+    assert.equal((await meta({ [key]: "x" })).robots.index, false)
+  }
+})
+
+test("rendered primary pagination includes link targets and keeps filtered views interactive", () => {
+  const React = require("react")
+  const { renderToStaticMarkup } = require("react-dom/server")
+  let path = "/cn/store",
+    search = "page=2"
+  const { Pagination } = load(
+    "modules/store/components/pagination/index.tsx",
+    {
+      "react/jsx-runtime": require("react/jsx-runtime"),
+      "@medusajs/ui": { clx: () => "" },
+      "next/link": {
+        default: ({ href, children }) =>
+          React.createElement("a", { href }, children),
+      },
+      "next/navigation": {
+        useRouter: () => ({}),
+        usePathname: () => path,
+        useSearchParams: () => new URLSearchParams(search),
+      },
+    },
+    { URLSearchParams }
+  )
+  const html = () =>
+    renderToStaticMarkup(
+      React.createElement(Pagination, { page: 2, totalPages: 8 })
+    )
+  assert.match(html(), /href="\/cn\/store"/)
+  assert.match(html(), /href="\/cn\/store\?page=3"/)
+  assert.doesNotMatch(html(), /page=1"/)
+  search = "q=mcb&page=2"
+  assert.match(html(), /<button/)
+  path = "/bd/store"
+  search = "page=2"
+  assert.doesNotMatch(html(), /href=/)
 })

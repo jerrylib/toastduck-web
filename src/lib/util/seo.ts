@@ -47,3 +47,10 @@ export function paginationSEO(value?: string) {
     ? { query: `?page=${page}`, suffix: ` – Page ${page}` }
     : { query: "", suffix: "" }
 }
+
+// Search, sort and filter combinations are navigation states, not new landing pages.
+export function listingRobots(search: Record<string, string | undefined>) {
+  const filtered = ["q", "tags", "sortBy", "collection_id", "category_id", "stock", "collection", "category"]
+    .some((key) => Boolean(search[key]))
+  return filtered ? { robots: { index: false, follow: true } } : {}
+}

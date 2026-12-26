@@ -14,13 +14,22 @@ type Resources = {
 export async function listForSitemap<K extends keyof Resources>(key: K) {
   const path = "/store/" + key.replace("_", "-")
   const rows: Resources[K][] = []
+  const handles = new Set<string>()
+  let expectedCount: number | undefined
   const limit = 100
   while (true) {
     const page = await sdk.client.fetch<
       Record<K, Resources[K][]> & { count: number }
     >(path, {
       method: "GET",
-      query: { limit, offset: rows.length },
+      // A bulk import can give thousands of items the same creation date.
+      // Offset pagination must use a unique ordering across all requests.
+      query: {
+        limit,
+        offset: rows.length,
+        order: "id",
+        ...(key === "regions" ? {} : { fields: "id,handle,updated_at" }),
+      },
       next: { revalidate: 3600 },
     })
     const batch = page[key]
@@ -30,6 +39,19 @@ export async function listForSitemap<K extends keyof Resources>(key: K) {
       page.count < 0
     ) {
       throw new Error("Invalid sitemap response for " + path)
+    }
+    expectedCount ??= page.count
+    if (expectedCount !== page.count) {
+      throw new Error("Catalogue changed during sitemap pagination for " + path)
+    }
+    if (key !== "regions") {
+      for (const entry of batch as Entry[]) {
+        const handle = entry?.handle
+        if (!handle || !handle.trim() || handles.has(handle)) {
+          throw new Error("Missing or duplicate sitemap handle for " + path)
+        }
+        handles.add(handle)
+      }
     }
     rows.push(...batch)
     if (rows.length === page.count) return rows
@@ -49,7 +71,8 @@ export async function getCountryCodes() {
       }
     }
   }
-  if (!codes.size) throw new Error("No countries available for sitemap")
+  if (!codes.has("cn"))
+    throw new Error("The canonical product region is unavailable")
   return Array.from(codes)
 }
 

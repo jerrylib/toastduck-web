@@ -10,7 +10,7 @@ import { StoreCollection, StoreRegion } from "@medusajs/types"
 import CollectionTemplate from "@modules/collections/templates"
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
 
-import { getCanonicalUrl, getHreflangAlternates, paginationSEO } from "@lib/util/seo"
+import { getCanonicalUrl, getHreflangAlternates, paginationSEO, listingRobots } from "@lib/util/seo"
 import BreadcrumbSchema from "@modules/common/components/breadcrumb-schema"
 import ItemListSchema from "@modules/common/components/item-list-schema"
 
@@ -93,7 +93,8 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   }
 
   const collectionPath = `/collections/${params.handle}`
-  const { query, suffix } = paginationSEO((await props.searchParams).page)
+  const search = await props.searchParams
+  const { query, suffix } = paginationSEO(search.page)
   const path = collectionPath + query
   const collectionUrl = getCanonicalUrl(path, params.countryCode)
   const alternates = await getHreflangAlternates(path)
@@ -105,6 +106,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const socialTitle = `${title}${suffix} | Toast Duck Store`
 
   const metadata = {
+    ...listingRobots(search),
     title: title + suffix,
     description: description,
     keywords: copy ? [copy.keyword] : [collectionTitle, "circuit breaker", "MCB", "miniature circuit breaker", "power distribution"],
@@ -155,7 +157,6 @@ export default async function CollectionPage(props: Props) {
       <ItemListSchema
         items={response.products}
         listName={listName || "Collection"}
-        countryCode={params.countryCode}
       />
       <CollectionTemplate
         collection={collection}
