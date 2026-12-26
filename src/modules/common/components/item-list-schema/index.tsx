@@ -1,4 +1,5 @@
 import { getBaseURL } from "@lib/util/env"
+import { productName } from "@lib/util/catalog-seo"
 
 type ItemListProduct = {
   title?: string
@@ -9,11 +10,9 @@ type ItemListProduct = {
 export default function ItemListSchema({
   items,
   listName,
-  countryCode,
 }: {
   items: ItemListProduct[]
   listName: string
-  countryCode: string
 }) {
   const baseUrl = getBaseURL()
 
@@ -25,8 +24,8 @@ export default function ItemListSchema({
     itemListElement: items.slice(0, 30).map((item, index) => ({
       "@type": "ListItem",
       position: index + 1,
-      url: `${baseUrl}/${countryCode}/products/${item.handle}`,
-      name: item.title,
+      url: `${baseUrl}/cn/products/${item.handle}`,
+      name: productName(item),
       ...(item.thumbnail ? { image: item.thumbnail } : {}),
     })),
   }

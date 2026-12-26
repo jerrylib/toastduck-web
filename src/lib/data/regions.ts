@@ -38,29 +38,16 @@ export const retrieveRegion = async (id: string) => {
 const regionMap = new Map<string, HttpTypes.StoreRegion>()
 
 export const getRegion = async (countryCode: string) => {
-  try {
-    if (regionMap.has(countryCode)) {
-      return regionMap.get(countryCode)
+  const code = (countryCode || process.env.NEXT_PUBLIC_DEFAULT_REGION || "cn").toLowerCase()
+  if (regionMap.has(code)) return regionMap.get(code)
+
+  // Network failures must not be mistaken for a missing product (404).
+  const regions = await listRegions()
+  if (!regions?.length) throw new Error("No regions returned by the store")
+  for (const region of regions) {
+    for (const country of region.countries ?? []) {
+      if (country.iso_2) regionMap.set(country.iso_2.toLowerCase(), region)
     }
-
-    const regions = await listRegions()
-
-    if (!regions) {
-      return null
-    }
-
-    regions.forEach((region) => {
-      region.countries?.forEach((c) => {
-        regionMap.set(c?.iso_2 ?? "", region)
-      })
-    })
-
-    const region = countryCode
-      ? regionMap.get(countryCode)
-      : regionMap.get(process.env.NEXT_PUBLIC_DEFAULT_REGION || "cn")
-
-    return region
-  } catch (e: any) {
-    return null
   }
+  return regionMap.get(code)
 }

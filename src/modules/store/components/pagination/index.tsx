@@ -1,16 +1,17 @@
 "use client"
 
+import Link from "next/link"
 import { clx } from "@medusajs/ui"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 
 export function Pagination({
   page,
   totalPages,
-  'data-testid': dataTestid
+  "data-testid": dataTestid,
 }: {
   page: number
   totalPages: number
-  'data-testid'?: string
+  "data-testid"?: string
 }) {
   const router = useRouter()
   const pathname = usePathname()
@@ -20,30 +21,49 @@ export function Pagination({
   const arrayRange = (start: number, stop: number) =>
     Array.from({ length: stop - start + 1 }, (_, index) => start + index)
 
-  // Function to handle page changes
-  const handlePageChange = (newPage: number) => {
-    const params = new URLSearchParams(searchParams)
-    params.set("page", newPage.toString())
-    router.push(`${pathname}?${params.toString()}`)
-  }
+  // Expose a single crawlable path through the primary catalogue. Keep
+  // alternate regional and filtered views interactive without multiplying URLs.
+  const primary =
+    pathname.startsWith("/cn/") &&
+    Array.from(searchParams.keys()).every((key) => key === "page")
 
-  // Function to render a page button
   const renderPageButton = (
     p: number,
     label: string | number,
     isCurrent: boolean
-  ) => (
-    <button
-      key={p}
-      className={clx("txt-xlarge-plus text-ui-fg-muted", {
-        "text-ui-fg-base hover:text-ui-fg-subtle": isCurrent,
-      })}
-      disabled={isCurrent}
-      onClick={() => handlePageChange(p)}
-    >
-      {label}
-    </button>
-  )
+  ) => {
+    const className = clx("txt-xlarge-plus text-ui-fg-muted", {
+      "text-ui-fg-base hover:text-ui-fg-subtle": isCurrent,
+    })
+    if (isCurrent) {
+      return (
+        <span key={p} aria-current="page" className={className}>
+          {label}
+        </span>
+      )
+    }
+    const params = new URLSearchParams(searchParams)
+    if (p === 1) params.delete("page")
+    else params.set("page", String(p))
+    const href = pathname + (params.toString() ? "?" + params.toString() : "")
+    if (primary) {
+      return (
+        <Link key={p} href={href} prefetch={false} className={className}>
+          {label}
+        </Link>
+      )
+    }
+    return (
+      <button
+        key={p}
+        type="button"
+        className={className}
+        onClick={() => router.push(href)}
+      >
+        {label}
+      </button>
+    )
+  }
 
   // Function to render ellipsis
   const renderEllipsis = (key: string) => (
@@ -108,7 +128,9 @@ export function Pagination({
   // Render the component
   return (
     <div className="flex justify-center w-full mt-12">
-      <div className="flex gap-3 items-end" data-testid={dataTestid}>{renderPageButtons()}</div>
+      <div className="flex gap-3 items-end" data-testid={dataTestid}>
+        {renderPageButtons()}
+      </div>
     </div>
   )
 }

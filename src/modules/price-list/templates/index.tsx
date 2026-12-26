@@ -93,7 +93,7 @@ const fetchAllProducts = async (
       revalidate: CACHE_SECONDS,
       queryParams: {
         limit: FETCH_SIZE,
-        order: "-created_at",
+        order: "-id",
         fields: PRODUCT_FIELDS,
         ...apiQuery,
       },
@@ -113,7 +113,7 @@ const fetchAllProducts = async (
         revalidate: CACHE_SECONDS,
         queryParams: {
           limit: FETCH_SIZE,
-          order: "-created_at",
+          order: "-id",
           fields: PRODUCT_FIELDS,
           ...apiQuery,
         },
@@ -254,7 +254,7 @@ export default async function PriceListTemplate({
   const region = await getRegion("cn")
 
   if (!region) {
-    return null
+    throw new Error("CNY catalogue region unavailable")
   }
 
   // 集合与分类下拉的可选项，handle 作为 URL 参数，两边都用小写比对。
@@ -334,8 +334,8 @@ export default async function PriceListTemplate({
         revalidate: CACHE_SECONDS,
         queryParams: {
           limit: PAGE_SIZE,
-          // 最新商品优先，保证有人民币价格的商品排在前面
-          order: "-created_at",
+          // Medusa 商品 ID 按时间生成，倒序也能区分同一秒批量导入的商品
+          order: "-id",
           fields: PRODUCT_FIELDS,
           ...buildApiQuery(filters),
         },

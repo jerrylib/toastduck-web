@@ -7,11 +7,11 @@ import "styles/globals.css"
 export const metadata: Metadata = {
   metadataBase: new URL(getBaseURL()),
   title: {
-    default: "Toast Duck Store - Professional Power Distribution Components",
+    default: "Electrical Components | Toast Duck Store",
     template: "%s | Toast Duck Store",
   },
-  description: "Professional supplier of Schneider, ABB miniature circuit breakers MCB and power distribution components. CE/UL certified, EU shipping, bulk pricing.",
-  keywords: ["circuit breaker", "MCB", "Schneider", "ABB", "power distribution", "electrical components", "EU certified", "wholesale electrical"],
+  description: "Shop ABB, Schneider Electric, Siemens and other electrical products, including circuit breakers, automation equipment and power distribution components.",
+  keywords: ["circuit breaker", "MCB", "Schneider Electric", "ABB", "Siemens", "power distribution", "electrical components", "industrial automation"],
   authors: [{ name: "Toastduck International Business Co., Limited" }],
   creator: "Toast Duck",
   publisher: "Toast Duck Store",
@@ -29,25 +29,24 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_US",
-    alternateLocale: "zh_TW",
     url: "https://www.toastduck.com",
     siteName: "Toast Duck Store",
-    title: "Toast Duck Store - Professional Power Distribution Components | Schneider / ABB",
-    description: "Professional supplier of Schneider, ABB miniature circuit breakers MCB and power distribution components. CE/UL certified, EU shipping, bulk pricing.",
+    title: "Electrical Components | Toast Duck Store",
+    description: "Shop ABB, Schneider Electric, Siemens and other electrical products, including circuit breakers, automation equipment and power distribution components.",
     images: [
       {
-        url: "/og-image.jpg",
+        url: "/opengraph-image.jpg",
         width: 1200,
         height: 630,
-        alt: "Toast Duck Store - Professional Power Distribution Components",
+        alt: "Toast Duck Store - ABB, Schneider and Siemens electrical products",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Toast Duck Store - Professional Power Distribution Components",
-    description: "Professional supplier of Schneider, ABB miniature circuit breakers MCB and power distribution components. CE/UL certified, EU shipping.",
-    images: ["/og-image.jpg"],
+    title: "Electrical Components | Toast Duck Store",
+    description: "Shop ABB, Schneider Electric, Siemens and other electrical products, including circuit breakers, automation equipment and power distribution components.",
+    images: ["/opengraph-image.jpg"],
   },
 }
 
@@ -59,7 +58,7 @@ export default function RootLayout(props: { children: React.ReactNode }) {
     alternateName: "多士達國際商務有限公司",
     url: "https://www.toastduck.com",
     logo: "https://www.toastduck.com/logo.png",
-    description: "Professional supplier of Schneider, ABB miniature circuit breakers MCB and power distribution components. CE/UL certified, EU shipping, bulk pricing.",
+    description: "Shop ABB, Schneider Electric, Siemens and other electrical products, including circuit breakers, automation equipment and power distribution components.",
     sameAs: [],
     contactPoint: {
       "@type": "ContactPoint",

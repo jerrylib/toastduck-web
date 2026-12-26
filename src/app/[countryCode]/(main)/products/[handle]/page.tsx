@@ -1,10 +1,11 @@
 import { Metadata } from "next"
-import { notFound } from "next/navigation"
+import { notFound, permanentRedirect } from "next/navigation"
 import { listProducts } from "@lib/data/products"
 import { getRegion, listRegions } from "@lib/data/regions"
 import ProductTemplate from "@modules/products/templates"
 
-import { getCanonicalUrl, getHreflangAlternates } from "@lib/util/seo"
+import { getCanonicalUrl } from "@lib/util/seo"
+import { catalogPage, productName } from "@lib/util/catalog-seo"
 import ProductSchema from "@modules/products/components/product-schema"
 import BreadcrumbSchema from "@modules/common/components/breadcrumb-schema"
 
@@ -53,70 +54,76 @@ export async function generateStaticParams() {
   }
 }
 
+// Keep genuine missing products as 404s. Resolve legacy spellings only when
+// Medusa confirms the replacement in the same market.
+async function resolveProduct(countryCode: string, handle: string) {
+  const region = await getRegion(countryCode)
+  if (!region) notFound()
+
+  const find = async (slug: string) => {
+    const { response } = await listProducts({
+      countryCode,
+      queryParams: { handle: slug },
+    })
+    return response.products.find((item) => item.handle === slug)
+  }
+
+  const product = await find(handle)
+  if (product) return { product, region }
+
+  const lower = handle.toLowerCase()
+  if (handle !== lower && /^[a-z0-9_-]+$/.test(lower) && await find(lower)) {
+    permanentRedirect("/" + countryCode + "/products/" + lower)
+  }
+  if (lower === "lc1d326m7c") {
+    const series = await find("tesys-d-series")
+    if (series?.variants?.some((variant) => variant.sku?.toLowerCase() === lower)) {
+      permanentRedirect("/" + countryCode + "/products/tesys-d-series")
+    }
+  }
+  notFound()
+}
+
 export async function generateMetadata(props: Props): Promise<Metadata> {
-  const params = await props.params
-  const { handle } = params
-  const region = await getRegion(params.countryCode)
+  const { countryCode, handle } = await props.params
+  const { product } = await resolveProduct(countryCode, handle)
 
-  if (!region) {
-    notFound()
-  }
-
-  const product = await listProducts({
-    countryCode: params.countryCode,
-    queryParams: { handle },
-  }).then(({ response }) => response.products[0])
-
-  if (!product) {
-    notFound()
-  }
-
-  const productUrl = getCanonicalUrl(`/products/${handle}`)
-  const alternates = await getHreflangAlternates(`/products/${handle}`)
-  const firstPrice = product.variants?.[0]?.prices?.[0]
-  const priceInfo = firstPrice
-    ? `Starting from ${firstPrice.currency === "EUR" ? "€" : "$"}${(firstPrice.amount / 100).toFixed(2)}`
-    : ""
-
-  const fallbackDescription = `${product.title}. CE certified, suitable for industrial power distribution and building electrical. EU warehouse shipping, bulk pricing available. ${priceInfo} Contact us today.`
-  const description = product.description
-    ? `${product.description.slice(0, 150).trim()}. ${priceInfo}`
-    : fallbackDescription
+  // Only the primary English SKU is submitted in the sitemap.
+  const productUrl = getCanonicalUrl(`/products/${handle}`, "cn")
+  const fallbackDescription = `${product.title}. View product specifications, availability, and purchasing details from Toast Duck Store.`
+  const copy = catalogPage("products", handle)
+  const showPrice = copy?.keyword.endsWith(" price") && product.variants?.some(
+    (variant) => (variant.calculated_price?.calculated_amount ?? 0) > 0 &&
+      variant.calculated_price?.currency_code
+  )
+  const title = productName(product) + (showPrice ? " Price" : "")
+  const description = copy?.description ?? (product.description
+    ? product.description.slice(0, 160).trim()
+    : fallbackDescription)
+  const socialTitle = `${title} | Toast Duck Store`
+  const images = product.thumbnail ? [{ url: product.thumbnail }] : []
 
   return {
-    title: `${product.title} - ${product.title.toLowerCase().includes("dz47") ? "Miniature Circuit Breaker MCB" : "Power Distribution Component"} | Toast Duck`,
+    title,
     description,
-    keywords: [product.title, "circuit breaker", "MCB", "miniature circuit breaker", "Schneider", "ABB", "power distribution", "CE certified", "electrical components"],
+    keywords: [copy?.keyword ?? product.title],
+    twitter: { card: "summary_large_image", title: socialTitle, description, images },
     openGraph: {
-      title: `${product.title} | Toast Duck Store`,
-      description: product.description?.slice(0, 150) || `${product.title}. CE certified, suitable for industrial power distribution and building electrical. EU warehouse shipping, bulk pricing.`,
+      title: socialTitle,
+      description,
       url: productUrl,
-      images: product.thumbnail ? [{ url: product.thumbnail }] : [],
+      images,
       type: "website",
     },
     alternates: {
       canonical: productUrl,
-      languages: alternates.languages,
     },
   }
 }
 
 export default async function ProductPage(props: Props) {
   const params = await props.params
-  const region = await getRegion(params.countryCode)
-
-  if (!region) {
-    notFound()
-  }
-
-  const pricedProduct = await listProducts({
-    countryCode: params.countryCode,
-    queryParams: { handle: params.handle },
-  }).then(({ response }) => response.products[0])
-
-  if (!pricedProduct) {
-    notFound()
-  }
+  const { product: pricedProduct, region } = await resolveProduct(params.countryCode, params.handle)
 
   return (
     <>
@@ -124,7 +131,7 @@ export default async function ProductPage(props: Props) {
         countryCode={params.countryCode}
         items={[
           { name: "Products", url: "/store" },
-          { name: pricedProduct.title || "" },
+          { name: productName(pricedProduct) },
         ]}
       />
       <ProductSchema product={pricedProduct} region={region} countryCode={params.countryCode} />

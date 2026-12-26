@@ -6,8 +6,11 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 import MedusaCTA from "@modules/layout/components/medusa-cta"
 
 export default async function Footer() {
+  // The footer only renders collection names; expanding products here creates
+  // a large response that is unnecessary for the page and exceeds Next's cache limit.
   const { collections } = await listCollections({
-    fields: "*products",
+    fields: "id,title,handle",
+    limit: "6",
   })
   const productCategories = await listCategories()
 
@@ -108,20 +111,6 @@ export default async function Footer() {
                 </ul>
               </div>
             )}
-            <div className="flex flex-col gap-y-2">
-              <span className="txt-small-plus txt-ui-fg-base">Toast Duck</span>
-              <ul className="grid grid-cols-1 gap-y-2 text-ui-fg-subtle txt-small">
-                <li>
-                  <LocalizedClientLink
-                    href="/company/home"
-                    className="hover:text-ui-fg-base"
-                    data-testid="footer-company-link"
-                  >
-                    Company
-                  </LocalizedClientLink>
-                </li>
-              </ul>
-            </div>
           </div>
         </div>
         <div className="flex w-full mb-16 justify-between text-ui-fg-muted">

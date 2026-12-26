@@ -18,13 +18,14 @@ export async function getHreflangAlternates(path: string) {
     region.countries?.forEach((country) => {
       const code = country.iso_2?.toLowerCase()
       if (code) {
-        languages[code] = `${baseUrl}/${code}${path}`
+        languages[`en-${code.toUpperCase()}`] = `${baseUrl}/${code}${path}`
       }
     })
   })
 
-  // Add x-default (usually CN or the most common region)
-  languages["x-default"] = `${baseUrl}/cn${path}`
+  // The Chinese market is the store's default country.
+  const defaultCode = languages["en-CN"] ? "en-CN" : Object.keys(languages)[0]
+  if (defaultCode) languages["x-default"] = languages[defaultCode]
 
   return {
     languages,
@@ -32,11 +33,24 @@ export async function getHreflangAlternates(path: string) {
 }
 
 /**
- * 生成 canonical URL：所有国家版本统一指向默认国家 cn 的主版本，
- * 避免 Google Search Console 报"重复的网址"。
+ * Generate a canonical URL for the requested country version.
  * @param path 不含国家前缀的路径，如 ""、"/store"、"/products/my-product"
  * @returns canonical URL
  */
-export const getCanonicalUrl = (path: string) => {
-  return `${getBaseURL()}/cn${path}`
+export const getCanonicalUrl = (path: string, countryCode = "cn") => {
+  return `${getBaseURL()}/${countryCode.toLowerCase()}${path}`
+}
+
+export function paginationSEO(value?: string) {
+  const page = Number(value)
+  return Number.isSafeInteger(page) && page > 1
+    ? { query: `?page=${page}`, suffix: ` – Page ${page}` }
+    : { query: "", suffix: "" }
+}
+
+// Search, sort and filter combinations are navigation states, not new landing pages.
+export function listingRobots(search: Record<string, string | undefined>) {
+  const filtered = ["q", "tags", "sortBy", "collection_id", "category_id", "stock", "collection", "category"]
+    .some((key) => Boolean(search[key]))
+  return filtered ? { robots: { index: false, follow: true } } : {}
 }

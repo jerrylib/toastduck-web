@@ -2,7 +2,9 @@ import { Metadata } from "next"
 
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
 import StoreTemplate from "@modules/store/templates"
-import { getCanonicalUrl, getHreflangAlternates } from "@lib/util/seo"
+import { listCategories } from "@lib/data/categories"
+import { listCollections } from "@lib/data/collections"
+import { getCanonicalUrl, getHreflangAlternates, paginationSEO, listingRobots } from "@lib/util/seo"
 
 type Props = {
   searchParams: Promise<{
@@ -10,6 +12,8 @@ type Props = {
     page?: string
     q?: string
     tags?: string
+    category_id?: string
+    collection_id?: string
   }>
   params: Promise<{
     countryCode: string
@@ -18,16 +22,20 @@ type Props = {
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const params = await props.params
-  const canonicalUrl = getCanonicalUrl("/store")
-  const alternates = await getHreflangAlternates("/store")
+  const search = await props.searchParams
+  const { query, suffix } = paginationSEO(search.page)
+  const path = "/store" + query
+  const canonicalUrl = getCanonicalUrl(path, params.countryCode)
+  const alternates = await getHreflangAlternates(path)
 
   return {
-    title: "All Products | Power Distribution Components | Toast Duck Store",
-    description: "Professional supplier of Schneider, ABB circuit breakers and power distribution components. CE/UL certified, EU shipping, bulk pricing. Browse our full range of miniature circuit breakers MCB, RCCB, distribution boxes and more.",
-    keywords: ["circuit breaker", "MCB", "power distribution", "Schneider", "ABB", "electrical components", "CE certified", "wholesale", "electrical equipment"],
+    ...listingRobots(search),
+    title: "Industrial Circuit Breakers & Parts" + suffix,
+    description: "Browse industrial circuit breakers and electrical components from ABB, Schneider Electric and Siemens. Compare products by brand, category and model.",
+    keywords: ["circuit breaker", "MCB", "power distribution", "Schneider Electric", "ABB", "Siemens", "electrical components", "industrial automation"],
     openGraph: {
-      title: "All Products | Power Distribution Components | Toast Duck Store",
-      description: "Professional supplier of Schneider, ABB circuit breakers and power distribution components. CE/UL certified, EU shipping, bulk pricing.",
+      title: "Industrial Circuit Breakers & Parts | Toast Duck Store",
+      description: "Browse industrial circuit breakers and electrical components from ABB, Schneider Electric and Siemens. Compare products by brand, category and model.",
       type: "website",
       url: canonicalUrl,
       images: [
@@ -52,6 +60,8 @@ type Params = {
     page?: string
     q?: string
     tags?: string
+    category_id?: string
+    collection_id?: string
   }>
   params: Promise<{
     countryCode: string
@@ -61,7 +71,11 @@ type Params = {
 export default async function StorePage(props: Params) {
   const params = await props.params;
   const searchParams = await props.searchParams;
-  const { sortBy, page, q, tags } = searchParams
+  const { sortBy, page, q, tags, category_id, collection_id } = searchParams
+  const [categories, { collections }] = await Promise.all([
+    listCategories({ limit: 100 }),
+    listCollections({ limit: "100" }),
+  ])
 
   return (
     <StoreTemplate
@@ -70,6 +84,10 @@ export default async function StorePage(props: Params) {
       countryCode={params.countryCode}
       q={q}
       tags={tags}
+      categoryId={category_id}
+      collectionId={collection_id}
+      categories={categories}
+      collections={collections}
     />
   )
 }

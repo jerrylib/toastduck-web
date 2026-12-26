@@ -1,14 +1,16 @@
 import { Metadata } from "next"
+import { catalogPage } from "@lib/util/catalog-seo"
 import { notFound } from "next/navigation"
 
 import { getCollectionByHandle, listCollections } from "@lib/data/collections"
+import { listCategories } from "@lib/data/categories"
 import { listProducts } from "@lib/data/products"
 import { listRegions } from "@lib/data/regions"
 import { StoreCollection, StoreRegion } from "@medusajs/types"
 import CollectionTemplate from "@modules/collections/templates"
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
 
-import { getCanonicalUrl, getHreflangAlternates } from "@lib/util/seo"
+import { getCanonicalUrl, getHreflangAlternates, paginationSEO, listingRobots } from "@lib/util/seo"
 import BreadcrumbSchema from "@modules/common/components/breadcrumb-schema"
 import ItemListSchema from "@modules/common/components/item-list-schema"
 
@@ -17,14 +19,18 @@ type Props = {
   searchParams: Promise<{
     page?: string
     sortBy?: SortOptions
+    q?: string
+    tags?: string
+    category_id?: string
+    collection_id?: string
   }>
 }
 
-export const PRODUCT_LIMIT = 12
+export const PRODUCT_LIMIT = 15
 
 export async function generateStaticParams() {
   const { collections } = await listCollections({
-    fields: "*products",
+    fields: "id,handle",
   })
 
   if (!collections) {
@@ -64,14 +70,16 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   }
 
   const collectionTitle = collection.title || ""
+  const isAbbCollection = params.handle.toLowerCase() === "abb"
   const brandDescriptions: Record<string, string> = {
-    schneider: "Schneider Electric authorized distributor: iCNV, iDPNa series miniature circuit breakers, ABB SH200 series, DZ47 series. CE/UL certified, fast EU shipping.",
-    abb: "ABB authentic power distribution components: SH200 series miniature circuit breakers, electrical protection equipment. CE/UL certified, EU warehouse shipping.",
-    chsrme: "Chsrme brand power distribution components, professional electrical protection equipment. CE/UL certified, EU shipping.",
+    schneider: "Browse Schneider Electric products, including electrical protection and power distribution components.",
+    abb: "Browse ABB products, including electrical protection and power distribution components.",
+    siemens: "Browse Siemens products, including industrial electrical and automation components.",
+    chsrme: "Browse Chsrme electrical protection and power distribution products.",
   }
 
   const handleLower = collectionTitle.toLowerCase()
-  let description = `${collectionTitle} series products. CE/UL certified, EU shipping, bulk pricing available.`
+  let description = `Browse ${collectionTitle} products from Toast Duck Store.`
 
   for (const [brand, desc] of Object.entries(brandDescriptions)) {
     if (handleLower.includes(brand)) {
@@ -80,16 +88,31 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     }
   }
 
+  if (isAbbCollection) {
+    description = "Browse ABB circuit breakers and electrical components. Compare available models by type and specifications to find a suitable part for your application."
+  }
+
   const collectionPath = `/collections/${params.handle}`
-  const collectionUrl = getCanonicalUrl(collectionPath)
-  const alternates = await getHreflangAlternates(collectionPath)
+  const search = await props.searchParams
+  const { query, suffix } = paginationSEO(search.page)
+  const path = collectionPath + query
+  const collectionUrl = getCanonicalUrl(path, params.countryCode)
+  const alternates = await getHreflangAlternates(path)
+  const copy = catalogPage("collections", params.handle)
+  const title = copy?.heading ?? (isAbbCollection
+    ? "ABB Circuit Breakers & Components"
+    : `${collectionTitle} - Electrical Products`)
+  if (copy) description = copy.description
+  const socialTitle = `${title}${suffix} | Toast Duck Store`
 
   const metadata = {
-    title: `${collectionTitle} - Circuit Breakers & Power Distribution | Toast Duck Store`,
+    ...listingRobots(search),
+    title: title + suffix,
     description: description,
-    keywords: [collectionTitle, "circuit breaker", "MCB", "miniature circuit breaker", "power distribution", "CE certified", "EU shipping"],
+    keywords: copy ? [copy.keyword] : [collectionTitle, "circuit breaker", "MCB", "miniature circuit breaker", "power distribution"],
+    twitter: { card: "summary_large_image", title: socialTitle, description },
     openGraph: {
-      title: `${collectionTitle} - Circuit Breakers & Power Distribution | Toast Duck Store`,
+      title: socialTitle,
       description: description,
       url: collectionUrl,
       type: "website",
@@ -106,7 +129,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 export default async function CollectionPage(props: Props) {
   const searchParams = await props.searchParams
   const params = await props.params
-  const { sortBy, page } = searchParams
+  const { sortBy, page, q, tags, category_id, collection_id } = searchParams
 
   const collection = await getCollectionByHandle(params.handle).then(
     (collection: StoreCollection) => collection
@@ -116,10 +139,11 @@ export default async function CollectionPage(props: Props) {
     notFound()
   }
 
-  const { response } = await listProducts({
+  const listName = catalogPage("collections", params.handle)?.heading ?? collection.title
+  const [{ response }, categories, { collections }] = await Promise.all([listProducts({
     countryCode: params.countryCode,
     queryParams: { collection_id: [collection.id], limit: 30, fields: "handle,title,thumbnail" } as any,
-  })
+  }), listCategories({ limit: 100 }), listCollections({ limit: "100" })])
 
   return (
     <>
@@ -127,19 +151,24 @@ export default async function CollectionPage(props: Props) {
         countryCode={params.countryCode}
         items={[
           { name: "Collections", url: "/store" },
-          { name: collection.title || "" },
+          { name: listName || "" },
         ]}
       />
       <ItemListSchema
         items={response.products}
-        listName={collection.title || "Collection"}
-        countryCode={params.countryCode}
+        listName={listName || "Collection"}
       />
       <CollectionTemplate
         collection={collection}
         page={page}
         sortBy={sortBy}
         countryCode={params.countryCode}
+        q={q}
+        tags={tags}
+        selectedCategoryId={category_id}
+        selectedCollectionId={collection_id}
+        categories={categories}
+        collections={collections}
       />
     </>
   )

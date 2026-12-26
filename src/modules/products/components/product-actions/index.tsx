@@ -35,6 +35,7 @@ export default function ProductActions({
 }: ProductActionsProps) {
   const [options, setOptions] = useState<Record<string, string | undefined>>({})
   const [isAdding, setIsAdding] = useState(false)
+  const [quantity, setQuantity] = useState(1)
   const countryCode = useParams().countryCode as string
 
   // If there is only 1 variant, preselect the options
@@ -108,19 +109,25 @@ export default function ProductActions({
 
     await addToCart({
       variantId: selectedVariant.id,
-      quantity: 1,
+      quantity,
       countryCode,
     })
 
     // Track add to cart event
-    trackAddToCart(product, selectedVariant, 1, region)
+    trackAddToCart(product, selectedVariant, quantity, region)
 
     setIsAdding(false)
   }
 
   return (
     <>
-      <div className="flex flex-col gap-y-2" ref={actionsRef}>
+      <div className="rounded-lg border border-[#e2e7e9] bg-white p-4 shadow-sm sm:p-5" ref={actionsRef}>
+        <h2 className="mb-4 text-sm font-semibold text-[#172832]">Purchase</h2>
+        <div className="mb-4 border-t border-[#e9edef] pt-4">
+          <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-[#87939b]">Unit price</span>
+          <ProductPrice product={product} variant={selectedVariant} />
+          <span className="mt-1 block text-[11px] text-[#87939b]">Price shown in {region.currency_code.toUpperCase()} · Taxes excluded</span>
+        </div>
         <div>
           {(product.variants?.length ?? 0) > 1 && (
             <div className="flex flex-col gap-y-4">
@@ -143,8 +150,14 @@ export default function ProductActions({
           )}
         </div>
 
-        <ProductPrice product={product} variant={selectedVariant} />
-
+        <div className="mb-4">
+          <span className="mb-2 block text-xs font-medium text-[#526168]">Quantity</span>
+          <div className="inline-flex h-10 items-center rounded-md border border-[#dfe4e6]">
+            <button type="button" aria-label="Decrease quantity" className="h-full w-10 text-[#526168] hover:bg-gray-50" onClick={() => setQuantity((current) => Math.max(1, current - 1))}>−</button>
+            <span className="min-w-8 text-center text-sm text-[#172832]" aria-live="polite">{quantity}</span>
+            <button type="button" aria-label="Increase quantity" className="h-full w-10 text-[#526168] hover:bg-gray-50" onClick={() => setQuantity((current) => current + 1)}>+</button>
+          </div>
+        </div>
         <Button
           onClick={handleAddToCart}
           disabled={
@@ -155,7 +168,7 @@ export default function ProductActions({
             !isValidVariant
           }
           variant="primary"
-          className="w-full h-10"
+          className="h-11 w-full bg-[#df493e] text-white hover:bg-[#c83d34]"
           isLoading={isAdding}
           data-testid="add-product-button"
         >
@@ -165,6 +178,10 @@ export default function ProductActions({
               ? "Out of stock"
               : "Add to cart"}
         </Button>
+        <div className="mt-4 space-y-2 border-t border-[#e9edef] pt-3 text-[11px] text-[#748188]">
+          <p>✓ Secure checkout</p>
+          <p>✓ Product support available</p>
+        </div>
         <MobileActions
           product={product}
           variant={selectedVariant}
