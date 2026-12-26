@@ -13,13 +13,12 @@ export default function PurchaseAnalytics({
   order,
   region,
 }: PurchaseAnalyticsProps) {
-  const hasTracked = useRef(false)
+  const queuedOrder = useRef<string | null>(null)
 
   useEffect(() => {
-    // Track purchase only once
-    if (!hasTracked.current && order && order.id) {
+    if (order?.id && queuedOrder.current !== order.id) {
       trackPurchase(order, region)
-      hasTracked.current = true
+      queuedOrder.current = order.id
     }
   }, [order, region])
 

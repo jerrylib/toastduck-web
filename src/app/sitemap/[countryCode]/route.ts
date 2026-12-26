@@ -1,7 +1,9 @@
-import { sdk } from "@lib/config"
+import {
+  getCountryCodes,
+  listForSitemap,
+  sitemapUnavailable,
+} from "@lib/sitemap"
 import { getBaseURL } from "@lib/util/env"
-
-export const dynamic = "force-static"
 
 const DEFAULT_COUNTRY = "cn"
 
@@ -12,34 +14,6 @@ function escapeXml(str: string): string {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&apos;")
-}
-
-async function getCountryCodes(): Promise<string[]> {
-  try {
-    const { regions } = await sdk.client.fetch<{ regions: any[] }>(
-      "/store/regions",
-      {
-        method: "GET",
-        cache: "force-cache",
-      }
-    )
-
-    const codes: string[] = []
-    regions?.forEach((region) => {
-      region.countries?.forEach((c: any) => {
-        if (c.iso_2) codes.push(c.iso_2.toLowerCase())
-      })
-    })
-
-    return codes
-  } catch (error) {
-    console.error(
-      `Failed to fetch regions for sitemap: ${
-        error instanceof Error ? error.message : "Unknown error"
-      }`
-    )
-    return []
-  }
 }
 
 function buildUrlEntry(
@@ -70,9 +44,10 @@ function buildUrlEntry(
       ? lastModified
       : new Date(lastModified)
     : undefined
-  const lastModifiedEntry = lastModifiedDate && !Number.isNaN(lastModifiedDate.getTime())
-    ? `    <lastmod>${lastModifiedDate.toISOString()}</lastmod>\n`
-    : ""
+  const lastModifiedEntry =
+    lastModifiedDate && !Number.isNaN(lastModifiedDate.getTime())
+      ? `    <lastmod>${lastModifiedDate.toISOString()}</lastmod>\n`
+      : ""
 
   return `  <url>
     <loc>${escapeXml(loc)}</loc>
@@ -80,11 +55,6 @@ ${lastModifiedEntry}    <changefreq>${changeFrequency}</changefreq>
     <priority>${priority}</priority>
 ${allCountryCodes.length ? hreflangLinks + "\n" + xDefault : ""}
   </url>`
-}
-
-export async function generateStaticParams() {
-  const countryCodes = await getCountryCodes()
-  return countryCodes.map((countryCode) => ({ countryCode }))
 }
 
 /**
@@ -99,61 +69,17 @@ export async function GET(
   const { countryCode } = await params
   const BASE_URL = getBaseURL()
   const isDefault = countryCode === DEFAULT_COUNTRY
-  const allCountryCodes = await getCountryCodes()
-
-  const emptyXml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
-</urlset>
-`
-
-  if (!allCountryCodes.includes(countryCode)) {
-    return new Response(emptyXml, {
-      headers: { "Content-Type": "application/xml; charset=utf-8" },
-    })
-  }
-
   try {
-    // Product pages share the same content across countries. List them only
-    // in the primary (cn) sitemap to avoid multiplying duplicate product URLs.
-    let products: any[] = []
-    if (isDefault) {
-      let offset = 0
-      const limit = 100
-      while (true) {
-        const {
-          products: batch,
-          count,
-        } = await sdk.client.fetch<{ products: any[]; count: number }>(
-          "/store/products",
-          {
-            method: "GET",
-            query: { limit, offset },
-            cache: "force-cache",
-          }
-        )
-        products.push(...(batch || []))
-        if (!batch || products.length >= count || batch.length < limit) break
-        offset += limit
-      }
+    const allCountryCodes = await getCountryCodes()
+    if (!allCountryCodes.includes(countryCode)) {
+      return new Response("Unknown sitemap", { status: 404 })
     }
 
-    const { collections } = await sdk.client.fetch<{ collections: any[] }>(
-      "/store/collections",
-      {
-        query: { limit: 100 },
-        method: "GET",
-        cache: "force-cache",
-      }
-    )
-
-    const { product_categories } = await sdk.client.fetch<{
-      product_categories: any[]
-    }>("/store/product-categories", {
-      method: "GET",
-      cache: "force-cache",
-      query: { limit: 100 },
-    })
-
+    const [products, collections, product_categories] = await Promise.all([
+      isDefault ? listForSitemap("products") : [],
+      listForSitemap("collections"),
+      listForSitemap("product_categories"),
+    ])
     const urls: string[] = []
 
     // Home page
@@ -252,13 +178,6 @@ ${urls.join("\n")}
       },
     })
   } catch (error) {
-    console.error(
-      `Failed to generate sitemap for ${countryCode}: ${
-        error instanceof Error ? error.message : "Unknown error"
-      }`
-    )
-    return new Response(emptyXml, {
-      headers: { "Content-Type": "application/xml; charset=utf-8" },
-    })
+    return sitemapUnavailable(error)
   }
 }
